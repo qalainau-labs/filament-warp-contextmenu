@@ -105,3 +105,30 @@ it('adds no nonce attribute to the render hooks when the app has no CSP nonce', 
 
     expect($html)->not->toContain('nonce=');
 });
+
+it('writes no inline event handlers (onclick, onfocus …) in its PHP and Blade', function (): void {
+    // 描いた HTML だけでは Action の窓の欄の属性（extraInputAttributes(['onfocus' => …])）が見えないので、元のファイルでも見る（2026-12-01、Capacity）
+    $events = 'click|dblclick|focus|blur|change|input|submit|reset|load|error|select|scroll|wheel|resize|contextmenu|copy|cut|paste|drop|drag\w*|key\w+|mouse\w+|pointer\w+|touch\w+|animation\w+|transition\w+|beforeunload|unload';
+    $found = [];
+    $root = dirname(__DIR__, 2);
+
+    foreach (['src', 'resources/views'] as $folder) {
+        if (! is_dir("{$root}/{$folder}")) {
+            continue;
+        }
+
+        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator("{$root}/{$folder}", FilesystemIterator::SKIP_DOTS)) as $file) {
+            if (! str_ends_with($file->getFilename(), '.php')) {
+                continue;
+            }
+
+            foreach (file($file->getPathname()) as $number => $line) {
+                if (preg_match("/['\"]on(?:{$events})['\"]\\s*=>|\\son(?:{$events})\\s*=\\s*[\"']/i", $line) === 1) {
+                    $found[] = substr($file->getPathname(), strlen($root) + 1).':'.($number + 1).': '.trim($line);
+                }
+            }
+        }
+    }
+
+    expect($found)->toBe([]);
+});
