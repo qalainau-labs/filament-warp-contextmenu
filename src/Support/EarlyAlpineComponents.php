@@ -5,6 +5,7 @@
 namespace Qalainau\FilamentWarpContextMenu\Support;
 
 use Filament\Support\Facades\FilamentView;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use InvalidArgumentException;
 
@@ -15,7 +16,7 @@ use InvalidArgumentException;
  *
  * 理由：x-load は部品が届くまで要素に x-ignore を付けて x-data を評価させない。ところが Livewire の再描画の複製
  * （Alpine.cloneNode。x-data を持つ親の中の要素）は x-ignore を付けずに x-data を評価するので、部品が届く前だと
- * 「warpXxx is not defined」が console に出る（2026-11-19、Table 1.5.1・Context Menu 1.0.1）。
+ * 「warpXxx is not defined」が console に出る（2026-11-19、Table 1.5.1・Quick Look 1.0.1）。
  * 空の部品を先に登録しておけば式は落ちず、部品が届くと x-load が本物に置き換える。
  *
  * 決まり：渡してよいのは **x-load であとから読む部品の名前（x-data で呼ぶ関数の名前）だけ**。ふつうに読む JS
@@ -76,6 +77,10 @@ final class EarlyAlpineComponents
             $names,
         ));
 
-        return '<script>document.addEventListener(\'alpine:init\',function(){'.$calls.'})</script>';
+        // CSP の nonce（`Vite::useCspNonce()`）があれば付ける。無いときは 1 バイトも変えない（Filament の filament::assets と同じ）
+        $nonce = Vite::cspNonce();
+        $attribute = filled($nonce) ? ' nonce="'.e($nonce).'"' : '';
+
+        return '<script'.$attribute.'>document.addEventListener(\'alpine:init\',function(){'.$calls.'})</script>';
     }
 }
