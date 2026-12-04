@@ -519,6 +519,20 @@ includes:
     - vendor/qalainau/filament-warp-contextmenu/extension.neon
 ```
 
+## Troubleshooting
+
+### `php artisan warp:doctor`
+
+If something does not work after installing or updating, run:
+
+```bash
+php artisan warp:doctor
+```
+
+It checks every Warp plugin in your app at once and changes nothing: the installed versions and whether Filament and Livewire meet each plugin's minimum, whether `php artisan filament:assets` was run after the last update, whether all Warp migrations have run, saved rows that a tenant panel cannot see, and the queue (the `sync` driver, failed Warp jobs). It exits with code 1 when it finds an error, so you can also run it after a deploy. Add `--json` for a machine-readable report. `php artisan about` also shows a short "Warp" section (versions and assets).
+
+When you contact support, please paste the output.
+
 ## Support
 
 Questions and bug reports: [warpui.com/support](https://warpui.com/support?plugin=contextmenu).

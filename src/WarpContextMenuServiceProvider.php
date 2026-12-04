@@ -12,6 +12,7 @@ use Livewire\EventBus;
 use Livewire\Livewire;
 use Qalainau\FilamentWarpContextMenu\Assets\ContextMenuAlpineComponent;
 use Qalainau\FilamentWarpContextMenu\Assets\ContextMenuCss;
+use Qalainau\FilamentWarpContextMenu\Diagnostics\WarpDoctor;
 use Qalainau\FilamentWarpContextMenu\Support\Macros;
 use Qalainau\FilamentWarpContextMenu\Support\Menus;
 use Spatie\LaravelPackageTools\Package;
@@ -30,6 +31,8 @@ class WarpContextMenuServiceProvider extends PackageServiceProvider
 
     public function packageBooted(): void
     {
+        WarpDoctor::register($this->app, 'qalainau/filament-warp-contextmenu', dirname(__DIR__));
+
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'warp-contextmenu');
         if ($this->app->runningInConsole()) {
             $this->publishes([__DIR__.'/../resources/lang' => $this->app->langPath('vendor/warp-contextmenu')], 'filament-warp-contextmenu-translations');
