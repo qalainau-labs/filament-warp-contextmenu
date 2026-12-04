@@ -21,3 +21,33 @@
 .fi-warp-contextmenu-menu-label{overflow:hidden;text-overflow:ellipsis}
 
 @media(max-width:639px){.fi-warp-contextmenu-menu{box-sizing:border-box}.fi-warp-contextmenu-menu-has-submenu>:not(.fi-warp-contextmenu-menu-submenu){display:none}.fi-warp-contextmenu-menu .fi-warp-contextmenu-menu-submenu{position:static;width:100%;min-width:0;max-width:100%;max-height:none!important;padding:0;box-shadow:none;border-radius:0;animation:none}.fi-warp-contextmenu-menu-preview{max-width:100%}.fi-warp-contextmenu-menu-back{font-weight:600;border-bottom:1px solid #8883;border-radius:0;margin-bottom:.375rem}.fi-warp-contextmenu-menu-detail{overflow-wrap:anywhere}}
+
+/* 強制色（Windows のハイコントラスト）では影（box-shadow のリング）と地の色が消えるので、フォーカスと選んだ印を線で見せる。
+   コントラストを上げる設定では、同じ所に文字の色の線を足す。どちらの設定も無い人の見た目は変わらない */
+@media (forced-colors: active) {
+    .fi-warp-contextmenu-menu,
+    .fi-warp-contextmenu-menu-badge {
+        outline: 1px solid CanvasText;
+        outline-offset: -1px;
+    }
+    .fi-warp-contextmenu-menu-item:focus,
+    .fi-warp-contextmenu-open-row[data-warp-context-menu-open] {
+        outline: 2px solid Highlight;
+        outline-offset: 1px;
+    }
+    :where(.fi-warp-contextmenu, [class*="fi-warp-contextmenu-"]):focus-visible {
+        outline: 2px solid Highlight !important;
+        outline-offset: -2px !important;
+    }
+}
+@media (prefers-contrast: more) {
+    .fi-warp-contextmenu-menu-item:focus,
+    .fi-warp-contextmenu-open-row[data-warp-context-menu-open] {
+        outline: 2px solid currentColor;
+        outline-offset: 1px;
+    }
+    :where(.fi-warp-contextmenu, [class*="fi-warp-contextmenu-"]):focus-visible {
+        outline: 2px solid currentColor !important;
+        outline-offset: -2px !important;
+    }
+}

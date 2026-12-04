@@ -557,7 +557,7 @@ async function open(context, anchor, keyboard = false) {
             state.scrollSpace.style.cssText = `height:${Math.ceil(distance - remaining)}px;flex-shrink:0;grid-column:1 / -1`
             document.body.append(state.scrollSpace)
         }
-        if (distance) window.scrollBy({ top: distance, behavior: 'smooth' })
+        if (distance) window.scrollBy({ top: distance, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     }
     menu.querySelector(keyboard ? 'button' : 'input,button')?.focus({ preventScroll: true })
 }

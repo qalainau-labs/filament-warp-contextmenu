@@ -11,6 +11,8 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 - Form field menus: `TextInput::make('phone')->contextMenu([...])` opens a menu from the field's label or the space around it, with your actions plus Copy value, Clear and Revert to saved value (on edit pages, one field is reloaded from the database). Right-clicking inside the input still opens the browser's menu. Field menus also work with `WarpContextMenuPlugin::make()->pages(false)`.
 - Repeater and Builder item menus: `Repeater::make('lines')->contextMenu()` lets people right-click an item to clone it, move it up, down, to the top or to the bottom, collapse or expand it, or delete it. These are Filament's own item actions, so your confirmations and permissions still apply. You can add your own actions; they appear only in the menu. The item label is shown as the menu heading.
 - `php artisan warp:doctor` checks the installed Warp plugins in one go without changing anything: versions, the Filament and Livewire minimums, assets that were not published with `php artisan filament:assets`, migrations that have not run, saved rows without a tenant, and the queue. `php artisan about` shows a short "Warp" section. With several Warp plugins installed there is still one command and one section.
+- Smooth scrolling stops when the device asks for reduced motion, and focus rings and selected states stay visible with Windows high contrast (forced colors) and the increase contrast setting: they are drawn with lines instead of colors and shadows only. Nothing changes for other users.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added
