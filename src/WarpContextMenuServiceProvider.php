@@ -87,6 +87,12 @@ class WarpContextMenuServiceProvider extends PackageServiceProvider
                     Macros::set($component, 'skippedMenuRender', false);
                 }
             }
+            if ($method === '__warpContextMenuFilter') {
+                Support\FilterByValue::apply($component, $params);
+                $returnEarly(null);
+
+                return null;
+            }
             if ($method === '__warpContextMenu') {
                 if (! Macros::get($component, 'nativeCall', false)) {
                     $component->skipRender();

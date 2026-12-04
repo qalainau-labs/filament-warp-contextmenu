@@ -224,6 +224,31 @@ TextColumn::make('customer.email')
 
 `Column::contextMenu(array|Closure $actions)` works on ordinary Filament table columns. Cell actions are placed before the row actions and receive the row's record. Hidden and toggled-off columns do not contribute cell menus.
 
+### Filter by a cell's value
+
+Right-click a cell to show only its value or hide that value. This is opt-in:
+
+```php
+$table->contextMenuFilterByValue(); // Match visible column and filter names.
+
+TextColumn::make('status')->contextMenuFilter('state'); // Explicit mapping, also enables menus.
+TextColumn::make('customer.name')
+    ->contextMenuFilter('customer', fn (Invoice $record) => $record->customer_id);
+TextColumn::make('status')->contextMenuFilter(false); // Exclude this column from automatic matching.
+```
+
+| Method / argument | Purpose |
+| --- | --- |
+| `Table::contextMenuFilterByValue(bool $condition = true)` | Automatically match columns to filters of the same name. |
+| `Column::contextMenuFilter(string|false $filter, ?Closure $value = null)` | Choose a filter name or disable automatic matching for a column. |
+| `$value` | Resolve the filter value from the record; defaults to the column's state. Supports record injection by name or model type. |
+
+Only `SelectFilter` and `TernaryFilter` are supported. An invalid explicit mapping throws `LogicException`; unmatched automatic mappings are skipped. Hidden filters and hidden or toggled-off columns contribute no items. Null, empty string and multiple cell values are skipped. Enums and models resolve to their values and keys.
+
+“Show only” is checked when that value is the only active selection; clicking it again removes the filter. “Hide” is available only for a multiple select with known options containing that value, and only when another option remains. It removes the value from the current selection, or from all options if nothing is selected. Labels use the option label when available, otherwise the formatted cell text, limited to 40 characters.
+
+Values are resolved again from the table's record on the server: the client sends only the record key, column name and mode, never a value. Changes apply immediately even with deferred filters, use Filament's session and selection handling, and return pagination to page 1.
+
 ### Column headers and table space
 
 Configured tables enable two additional menus by default. Right-click a column header to sort ascending or descending, clear sorting, hide a toggleable column, or copy that column’s visible values with newlines. Sorting shows the current direction. Hidden columns never enter the capability payload.

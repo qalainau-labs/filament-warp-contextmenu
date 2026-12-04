@@ -24,7 +24,7 @@ final class Menus
 {
     public static function enabled(Table $table): bool
     {
-        return Macros::get($table, 'enabled', false) || collect($table->getColumns())->contains(fn ($column) => Macros::get($column, 'actions') !== null);
+        return Macros::get($table, 'enabled', false) || Macros::get($table, 'filterByValue', false) || collect($table->getColumns())->contains(fn ($column) => Macros::get($column, 'actions') !== null || is_string(Macros::get($column, 'filter')));
     }
 
     /** Resolve once per table, including closures, before both menu retrieval and native mounting. */
@@ -34,6 +34,7 @@ final class Menus
             return $prepared;
         }
 
+        FilterByValue::columns($table);
         $record = $table->evaluate(Macros::get($table, 'record')) ?? $table->getRecordActions();
         $bulk = Macros::get($table, 'bulkEnabled', false) ? self::bulkFor($table) : [];
         $cells = [];
@@ -235,10 +236,13 @@ final class Menus
             if (! $record) {
                 continue;
             }
+            if (FilterByValue::columns($table) !== []) {
+                $result[(string) $key]['filters'] = FilterByValue::items($table, $record);
+            }
             $heading = Macros::get($table, 'heading');
             $result[(string) $key]['title'] = $record instanceof Model && $heading !== false ? Surfaces::recordTitle($table, $record) : null;
             if ($heading !== null && $heading !== false) {
-                $result[(string) $key]['heading'] = $heading === true ? $result[(string) $key]['title'] : self::text($table->evaluate($heading, ['record' => $record], [Model::class => $record, $record::class => $record]));
+                $result[(string) $key]['heading'] = $heading === true ? $result[(string) $key]['title'] : self::text($table->evaluate($heading, ['record' => $record], ($record instanceof Model ? [Model::class => $record, $record::class => $record] : [])));
             }
             $result[(string) $key]['items'] = self::serialize($prepared['record'], $record);
             foreach ($prepared['cells'] as $column => $actions) {

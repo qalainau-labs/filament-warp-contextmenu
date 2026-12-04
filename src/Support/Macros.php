@@ -43,6 +43,19 @@ final class Macros
 
             return $self;
         });
+        Table::macro('contextMenuFilterByValue', function (bool $condition = true): Table {
+            $self = $this; // @phpstan-ignore variable.undefined
+            Macros::set($self, 'filterByValue', $condition);
+
+            return $self;
+        });
+        Column::macro('contextMenuFilter', function (string|false $filter, ?Closure $value = null): Column {
+            $self = $this; // @phpstan-ignore variable.undefined
+            Macros::set($self, 'filter', $filter);
+            Macros::set($self, 'filterValue', $value);
+
+            return $self;
+        });
         Table::macro('contextMenuBulkActions', function (array|Closure|null $actions = null): Table {
             $self = $this; // @phpstan-ignore variable.undefined
             Macros::set($self, 'enabled', true);

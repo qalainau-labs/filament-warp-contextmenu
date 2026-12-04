@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'filter_by_value' => '仅显示“:value”',
+    'exclude_value' => '排除“:value”',
     'sort_asc' => '升序排列',
     'sort_desc' => '降序排列',
     'sort_clear' => '清除排序',

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'filter_by_value' => '「:value」だけを表示',
+    'exclude_value' => '「:value」を除く',
     'sort_asc' => '昇順で並べる',
     'sort_desc' => '降順で並べる',
     'sort_clear' => '並べ替えを外す',

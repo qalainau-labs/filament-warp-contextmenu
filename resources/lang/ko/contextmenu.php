@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'filter_by_value' => '“:value”만 표시',
+    'exclude_value' => '“:value” 제외',
     'sort_asc' => '오름차순 정렬',
     'sort_desc' => '내림차순 정렬',
     'sort_clear' => '정렬 해제',

@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'filter_by_value' => '只顯示「:value」',
+    'exclude_value' => '排除「:value」',
     'sort_asc' => '升冪排序',
     'sort_desc' => '降冪排序',
     'sort_clear' => '清除排序',

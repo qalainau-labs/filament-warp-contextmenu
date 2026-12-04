@@ -7,6 +7,7 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 ### Added
 
 - `$table->contextMenuHeading()` shows a gray heading at the top of each row menu (the record title, or your own text from a closure), so people can see which record the menu belongs to. `false` also hides the record title on the phone sheet. Without it, menus look as before.
+- Filter by a cell's value: with `$table->contextMenuFilterByValue()` (or `->contextMenuFilter('filter')` on a column), right-clicking a cell offers “Show only “Paid”” and, for multiple select filters, “Hide “Paid””. The value goes into the table's own `SelectFilter` or `TernaryFilter`, and the table reloads. The value is read again from the record on the server, so the browser cannot send a different value.
 
 ## [1.1.0] - 2026-12-01
 

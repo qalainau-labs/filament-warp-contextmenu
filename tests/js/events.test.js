@@ -644,3 +644,34 @@ it('keeps click and navigation suppression independent after a long touch hold',
     target.dispatchEvent(next)
     expect(next.defaultPrevented).toBe(false)
 })
+
+it('opens a prefetched filter-only cell menu and sends no client value', async () => {
+    target.dataset.warpContextMenuColumn = 'name'
+    component.$call.mockImplementation(async method => method === '__warpContextMenu' ? { abc: {
+        items: [], cells: {}, filters: { name: [{ type: 'item', name: 'filter_by_value', label: 'Show only “<b>Alice</b>”', detail: 'Customer', checkable: true, checked: false, mode: 'only' }] },
+    } } : null)
+    target.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
+    await flush()
+    expect(rightClick().defaultPrevented).toBe(true)
+    await flush()
+    const button = document.querySelector('[role=menuitemcheckbox]')
+    expect(button.getAttribute('aria-checked')).toBe('false')
+    expect(button.textContent).toContain('Customer')
+    expect(button.querySelector('b')).toBeNull()
+    expect(button.textContent).toContain('<b>Alice</b>')
+    button.click()
+    expect(component.$call).toHaveBeenLastCalledWith('__warpContextMenuFilter', 'abc', 'name', 'only')
+    expect(document.querySelector('[role=menu]')).toBeNull()
+})
+
+it('clears a checked filter and closes the menu', async () => {
+    target.dataset.warpContextMenuColumn = 'name'
+    component.$call.mockResolvedValue({ abc: { items: [], cells: {}, filters: { name: [{ type: 'item', name: 'filter_by_value', label: 'Show only Alice', detail: 'Customer', checkable: true, checked: true, mode: 'clear' }] } } })
+    rightClick()
+    await flush()
+    const button = document.querySelector('[role=menuitemcheckbox]')
+    expect(button.getAttribute('aria-checked')).toBe('true')
+    button.click()
+    expect(component.$call).toHaveBeenLastCalledWith('__warpContextMenuFilter', 'abc', 'name', 'clear')
+    expect(document.querySelector('[role=menu]')).toBeNull()
+})

@@ -1,3 +1,4 @@
+import { recordItems } from './core/filters.js'
 import { surface, hideColumn, keyboardTarget } from './core/surfaces.js'
 import { search, shouldShowSearch } from './core/search.js'
 import { shouldCloseOnScroll } from './core/scroll.js'
@@ -146,7 +147,7 @@ function isKnownEmpty(context) {
     const row = settledRows.get(context.componentEl)?.[context.key]
     if (!row) return false
     const column = context.target.closest('[data-warp-context-menu-column]')?.dataset.warpContextMenuColumn
-    return !(row.items?.length || row.cells?.[column]?.length || context.config.messages.copy_row
+    return !(row.items?.length || row.cells?.[column]?.length || row.filters?.[column]?.length || context.config.messages.copy_row
         || (context.config.copyCell && context.target.closest('td, .fi-ta-col'))
         || (context.config.links && context.target.closest('a[href]')) || (context.config.clipboardMenu !== false && window.WarpClipboard?.enabled()))
 }
@@ -468,7 +469,7 @@ async function open(context, anchor, keyboard = false) {
         const row = rows[context.key] ?? (await context.component.$call('__warpContextMenu', [context.key], 'record').catch(() => ({})))[context.key]
         state.heading = row?.heading || (state.sheet ? row?.title : null) || null
         const column = context.target.closest('[data-warp-context-menu-column]')?.dataset.warpContextMenuColumn
-        items = [...(row?.cells?.[column] ?? []), ...(row?.items ?? [])]
+        items = recordItems(row, column, (mode) => context.component.$call('__warpContextMenuFilter', context.key, column, mode))
         const cell = context.target.closest('td, .fi-ta-col')
         if (cell && context.config.copyCell) copies.push( { type: 'item', label: context.config.messages.copy_cell, run: () => copy(cell.innerText.trim(), state) })
         const link = context.target.closest('a[href]')

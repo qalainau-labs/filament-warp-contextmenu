@@ -1,6 +1,8 @@
 <?php
 
 return [
+    'filter_by_value' => 'Mostra solo «:value»',
+    'exclude_value' => 'Nascondi «:value»',
     'sort_asc' => 'Ordina in modo crescente',
     'sort_desc' => 'Ordina in modo decrescente',
     'sort_clear' => 'Rimuovi l’ordinamento',
