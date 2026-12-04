@@ -3,6 +3,7 @@
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
+use Filament\Panel;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
@@ -18,7 +19,7 @@ function warpContextMenuConsumer(Table $table): array
 }
 
 /** キー操作の一覧（? で開く）：どの Warp のプラグインも登録するパネルのマクロ */
-function warpContextMenuShortcutHelpConsumer(\Filament\Panel $panel): \Filament\Panel
+function warpContextMenuShortcutHelpConsumer(Panel $panel): Panel
 {
     return $panel->warpShortcutHelp()->warpShortcutHelp(fn (): bool => true);
 }

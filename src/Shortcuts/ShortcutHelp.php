@@ -23,10 +23,20 @@ final class ShortcutHelp
             return;
         }
 
-        $panels = new WeakMap;
-        Panel::macro('warpShortcutHelp', function (bool|Closure $condition = true) use ($panels): Panel {
+        Panel::macro('warpShortcutHelp', (new self)->macro(new WeakMap));
+    }
+
+    /**
+     * マクロの本体。インスタンスのメソッドで作るのは、PHPStan が `$this`（呼ぶときに Panel に結び直される）を
+     * static の文脈の未定義の変数と見ないため（ServiceProvider の中で書くマクロと同じ形）。
+     *
+     * @param  WeakMap<object, mixed>  $panels  パネルごとの条件（['condition' => bool|Closure]）
+     */
+    private function macro(WeakMap $panels): Closure
+    {
+        return function (bool|Closure $condition = true) use ($panels): Panel {
             /** @var Panel $this */
-            if (! isset($panels[$this])) {
+            if (! isset($panels[$this])) { // @phpstan-ignore varTag.nativeType (Macroable が呼ぶときに Panel に結び直す)
                 $panel = $this;
                 $this->renderHook(PanelsRenderHook::BODY_END, function () use ($panels, $panel): HtmlString|string {
                     if (! $panel->evaluate($panels[$panel]['condition'])) {
@@ -40,7 +50,7 @@ final class ShortcutHelp
             $panels[$this] = ['condition' => $condition];
 
             return $this;
-        });
+        };
     }
 
     /** @param array<string, string> $keys */
