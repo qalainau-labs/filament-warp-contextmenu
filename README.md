@@ -329,7 +329,7 @@ Select::make('customer_id')
 | `contextMenuClear()` | Enable clearing an editable field | `true` |
 | `contextMenuRevert()` | Enable restoring the saved value | `true` |
 
-Right-click an input, textarea, native select, or editable content to use the browser's menu; right-click its label or wrapper to use the field menu. Clear is unavailable for disabled or read-only fields and Toggle/Checkbox fields. Revert to saved value is available only for enabled fields directly under the main form's state path on EditRecord/ViewRecord pages with a record. Fields inside Repeater/Builder or relationship groups cannot revert. Fields inside action dialogs are excluded. Field menus also work with `pages(false)`.
+Right-click an input, textarea, native select, or editable content to use the browser's menu; right-click its label or wrapper to use the field menu. Clear is unavailable for disabled or read-only fields and Toggle/Checkbox fields. Revert to saved value is available only for enabled fields directly under the main form's state path on EditRecord/ViewRecord pages with a record. Fields inside Repeater/Builder or relationship groups cannot revert. Fields inside action dialogs, and fields drawn in a Warp Repeater canvas row, are excluded. Field menus also work with `pages(false)`.
 
 ### Links and copying
 
