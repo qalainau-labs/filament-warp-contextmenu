@@ -32,18 +32,21 @@ function targetFor(target) {
     const marker = table?.querySelector('[data-warp-context-menu-kind="record"]') ?? table?.querySelector('[data-warp-context-menu-config]')
     // Page chrome can live outside the page's Livewire root (sidebar/topbar).
     const pageMarker = target.closest('[wire\\:id]')?.querySelector('[data-warp-context-menu-kind="page"]') ?? document.querySelector('[data-warp-context-menu-kind="page"]')
-    const entry = target.closest('[data-warp-context-menu-entry]')
+    const nearest = target.closest('[data-warp-context-menu-entry], [data-warp-context-menu-field]')
+    const entry = nearest?.matches('[data-warp-context-menu-entry]') ? nearest : null
+    const field = nearest?.matches('[data-warp-context-menu-field]') ? nearest : null
+    const pageConfig = pageMarker ? JSON.parse(pageMarker.dataset.warpContextMenuConfig) : null
     const header = target.closest('[data-warp-context-menu-header]')
     const tableConfig = marker ? JSON.parse(marker.dataset.warpContextMenuConfig) : null
-    const kind = surface({ table: !!table, record: !!key, header: !!target.closest('th'), entry: !!entry, pages: !!pageMarker, enabled: !!marker, headers: tableConfig?.headers, tableMenu: tableConfig?.tableMenu })
+    const kind = surface({ table: !!table, record: !!key, header: !!target.closest('th'), entry: !!entry, field: !!field, pages: !!pageMarker && pageConfig.pages !== false, enabled: !!marker, headers: tableConfig?.headers, tableMenu: tableConfig?.tableMenu })
     const selected = table ? marker : pageMarker
     if (!selected || !kind) return null
     const pageComponentEl = pageMarker?.closest('[wire\\:id]')
-    const componentEl = (kind === 'entry' ? entry.closest('[wire\\:id]') : null) ?? selected.closest('[wire\\:id]')
+    const componentEl = (['entry', 'field'].includes(kind) ? (field ?? entry).closest('[wire\\:id]') : null) ?? selected.closest('[wire\\:id]')
     const component = window.Livewire?.find(componentEl?.getAttribute('wire:id'))
     if (!component) return null
     const config = { ...JSON.parse(selected.dataset.warpContextMenuConfig), kind }
-    return { row: key ? row : null, key, table, entry, column: header?.dataset.warpContextMenuHeader, config, component, pageComponentEl, pageComponent: pageComponentEl ? window.Livewire?.find(pageComponentEl.getAttribute('wire:id')) : null, componentEl, target }
+    return { row: key ? row : null, key, table, entry, field, column: header?.dataset.warpContextMenuHeader, config, component, pageComponentEl, pageComponent: pageComponentEl ? window.Livewire?.find(pageComponentEl.getAttribute('wire:id')) : null, componentEl, target }
 
 }
 
@@ -76,12 +79,12 @@ function fetchRows(context) {
 
 // Cache each surface independently: entries in one component have different payloads.
 function surfaceRequest(context, kind = context.config.kind) {
-    const page = kind === 'page' && context.config.kind === 'entry'
+    const page = kind === 'page' && ['entry', 'field'].includes(context.config.kind)
     const componentEl = page ? context.pageComponentEl ?? context.componentEl : context.componentEl
     const component = page ? context.pageComponent ?? context.component : context.component
     let entries = surfaceCache.get(componentEl)
     if (!entries) { entries = new Map(); surfaceCache.set(componentEl, entries) }
-    const keys = kind === 'entry' ? [context.entry.dataset.warpContextMenuEntry] : []
+    const keys = kind === 'field' ? [context.field.dataset.warpContextMenuField] : kind === 'entry' ? [context.entry.dataset.warpContextMenuEntry] : []
     const key = JSON.stringify([kind, keys])
     return { entries, key, component, keys, kind }
 }
@@ -126,20 +129,37 @@ function entryItems(context, payload, pageItems, state) {
     return [...items, { type: 'separator' }, ...owned(pageItems ?? [])]
 }
 
+function fieldItems(context, payload, pageItems, state) {
+    const builtins = []
+    const messages = context.config.messages
+    const input = context.field.querySelector('input, textarea')
+    const select = context.field.querySelector('select')
+    let value = input?.value ?? (select ? [...select.selectedOptions].map(option => option.text).join(', ') : null)
+    if (value == null && payload?.statePath) value = context.component.$get(payload.statePath)
+    if (payload?.copyValue && ['string', 'number'].includes(typeof value) && String(value) !== '') {
+        builtins.push({ type: 'item', label: messages.copy_value, run: () => copy(String(value), state) })
+    }
+    if (payload && Object.hasOwn(payload, 'clear')) builtins.push({ type: 'item', label: messages.clear_value, run: () => context.component.$set(payload.statePath, payload.clear) })
+    if (payload?.revert) builtins.push({ type: 'item', label: messages.revert_value, run: () => context.component.$call('__warpContextMenuRevert', context.field.dataset.warpContextMenuField) })
+    const owner = context.pageComponent ?? context.component
+    const owned = items => items.map(item => ({ ...item, owner, ...(item.items ? { items: owned(item.items) } : {}) }))
+    return [...(payload?.items ?? []), { type: 'separator' }, ...builtins, { type: 'separator' }, ...owned(pageItems ?? [])]
+}
+
 function isKnownEmpty(context) {
     if (!context.row) {
         const entry = settledSurface(context)
         if (!entry?.settled) return false
         const kind = context.config.kind
         let items
-        if (kind === 'entry') {
-            const page = settledSurface(context, 'page')
+        if (['entry', 'field'].includes(kind)) {
+            const page = context.config.pages !== false ? settledSurface(context, 'page') : { settled: true, payload: [] }
             if (!page?.settled) return false
-            items = entryItems(context, entry.payload, page.payload, null)
+            items = (kind === 'field' ? fieldItems : entryItems)(context, entry.payload, page.payload, null)
         } else if (kind === 'table' || kind === 'column') items = tableItems(context, entry.payload, null, null)
         else items = entry.payload ?? []
-        if (kind === 'page' || kind === 'entry') items = [...items, ...pageCopies(context, null)]
-        if (['page', 'entry'].includes(kind) && context.config.clipboardMenu !== false && window.WarpClipboard?.enabled()) return false
+        if (context.config.pages !== false && ['page', 'entry', 'field'].includes(kind)) items = [...items, ...pageCopies(context, null)]
+        if (context.config.pages !== false && ['page', 'entry', 'field'].includes(kind) && context.config.clipboardMenu !== false && window.WarpClipboard?.enabled()) return false
         return normalize(items).length === 0
     }
     const scope = window.Alpine.$data(context.table)
@@ -226,7 +246,7 @@ function activate(item, state, button) {
     } else if (state.kind === 'bulk') {
         window.Alpine.$data(state.context.table).mountAction(item.name, item.arguments ?? {}, { ...item.context, table: true, bulk: true })
     } else {
-        ;(item.owner ?? state.context.component).$call('mountAction', item.name, item.arguments ?? {}, ['page', 'entry'].includes(state.kind) ? item.context ?? {} : state.kind === 'table' ? { ...item.context, table: true } : { ...item.context, table: true, recordKey: state.context.key })
+        ;(item.owner ?? state.context.component).$call('mountAction', item.name, item.arguments ?? {}, ['page', 'entry', 'field'].includes(state.kind) ? item.context ?? {} : state.kind === 'table' ? { ...item.context, table: true } : { ...item.context, table: true, recordKey: state.context.key })
     }
     close(true)
 }
@@ -477,20 +497,20 @@ async function open(context, anchor, keyboard = false) {
     } else if (kind === 'column' || kind === 'table') {
         const payload = await fetchSurface(context)
         items = tableItems(context, payload, state, scope)
-    } else if (kind === 'entry') {
-        const [payload, pageItems] = await Promise.all([fetchSurface(context), fetchSurface(context, 'page')])
-        items = entryItems(context, payload, pageItems, state)
+    } else if (['entry', 'field'].includes(kind)) {
+        const [payload, pageItems] = await Promise.all([fetchSurface(context), context.config.pages !== false ? fetchSurface(context, 'page') : []])
+        items = (kind === 'field' ? fieldItems : entryItems)(context, payload, pageItems, state)
     } else {
         items = kind === 'page' ? await fetchSurface(context) ?? [] : await context.component.$call('__warpContextMenu', [], kind).catch(() => [])
     }
-    if (kind === 'page' || kind === 'entry') copies.push(...pageCopies(context, state))
+    if (context.config.pages !== false && ['page', 'entry', 'field'].includes(kind)) copies.push(...pageCopies(context, state))
     if (active !== state) return
     menu.replaceChildren()
     items = normalize(items)
     state.showSearch = shouldShowSearch(items)
     if (bulk) state.heading = selectedLabel(context.config.selectedCount, scope.getSelectedRecordsCount(), context.config.locale)
     if (kind === 'record' && context.row && context.config.messages.copy_row) copies.push({ type: 'item', label: context.config.messages.copy_row, run: () => copy([...context.row.querySelectorAll('td')].filter(cell => cell.getClientRects().length && !cell.querySelector('input[type=checkbox]') && !cell.querySelector('.fi-ta-actions')).map(cell => cell.innerText.trim()).join('\t'), state) })
-    if (['record', 'bulk', 'page', 'entry'].includes(kind) && context.config.clipboardMenu !== false && window.WarpClipboard?.enabled()) {
+    if ((['record', 'bulk'].includes(kind) || (context.config.pages !== false && ['page', 'entry', 'field'].includes(kind))) && context.config.clipboardMenu !== false && window.WarpClipboard?.enabled()) {
         copies.push({ type: 'submenu', clipboardMenu: true, label: window.WarpClipboard.messages["clipboard"], items: clipboardItems(state) })
     }
     items = normalize([...items, ...(copies.length ? [{ type: 'separator' }, ...copies] : []), ...(links.length ? [{ type: 'separator' }, ...links] : [])])
@@ -537,14 +557,14 @@ function bootstrap(marker) {
     })
     document.addEventListener('pointerover', event => {
         const pointed = targetFor(event.target)
-        if (['record', 'column', 'entry'].includes(pointed?.config.kind)) lastTarget = event.target
+        if (['record', 'column', 'entry', 'field'].includes(pointed?.config.kind)) lastTarget = event.target
         const context = pointed ?? targetFor(event.target.closest?.('.fi-ta')?.querySelector('[wire\\:key*=".table.records."]'))
         if (!context) return
         if (context.row) {
             fetchRows(context)
         } else {
             fetchSurface(context)
-            if (context.config.kind === 'entry') fetchSurface(context, 'page')
+            if (context.config.pages !== false && ['entry', 'field'].includes(context.config.kind)) fetchSurface(context, 'page')
         }
     }, { passive: true })
     document.addEventListener('keydown', event => {

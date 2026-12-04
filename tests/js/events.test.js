@@ -675,3 +675,67 @@ it('clears a checked filter and closes the menu', async () => {
     expect(component.$call).toHaveBeenLastCalledWith('__warpContextMenuFilter', 'abc', 'name', 'clear')
     expect(document.querySelector('[role=menu]')).toBeNull()
 })
+
+function fieldSurface(payload, html = '<label>Phone</label><input value="12345">', pages = false) {
+    emptySurface('page')
+    const pageMarker = document.querySelector('[data-warp-context-menu-kind="page"]')
+    const config = JSON.parse(pageMarker.dataset.warpContextMenuConfig)
+    config.pages = pages
+    Object.assign(config.messages, { copy_value: 'Copy value', clear_value: 'Clear', revert_value: 'Revert to saved value', label_field: 'Actions for this field', empty_field: 'No actions for this field' })
+    pageMarker.dataset.warpContextMenuConfig = JSON.stringify(config)
+    target.dataset.warpContextMenuField = 'form.phone'
+    target.innerHTML = html
+    component.$get = vi.fn(() => 'Fallback value')
+    component.$set = vi.fn()
+    component.$call.mockImplementation(async (method, keys, kind) => kind === 'field' ? payload : [])
+    return target
+}
+
+it('opens field wrappers with pages disabled and runs builtins through Livewire', async () => {
+    const wrapper = fieldSurface({ items: [{ type: 'item', name: 'fieldAction', label: 'Field action', context: { schemaComponent: 'form.phone' } }], statePath: 'data.phone', copyValue: true, clear: null, revert: true })
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    // Native editing menus and keyboard commands are untouched.
+    target = wrapper.querySelector('input')
+    expect(rightClick().defaultPrevented).toBe(false)
+    const keyboard = new KeyboardEvent('keydown', { key: 'ContextMenu', bubbles: true, cancelable: true })
+    target.dispatchEvent(keyboard)
+    expect(keyboard.defaultPrevented).toBe(false)
+    target = wrapper.querySelector('label')
+    rightClick(); await flush()
+    expect(component.$call).toHaveBeenCalledWith('__warpContextMenu', ['form.phone'], 'field')
+    expect(component.$call).not.toHaveBeenCalledWith('__warpContextMenu', [], 'page')
+    expect(document.querySelector('[role=menu]').getAttribute('aria-label')).toBe('Actions for this field')
+    menuButton('Copy value').click(); await flush()
+    expect(writeText).toHaveBeenCalledWith('12345')
+    rightClick(); await flush(); menuButton('Clear').click()
+    expect(component.$set).toHaveBeenCalledWith('data.phone', null)
+    rightClick(); await flush(); menuButton('Revert to saved value').click()
+    expect(component.$call).toHaveBeenLastCalledWith('__warpContextMenuRevert', 'form.phone')
+    rightClick(); await flush(); menuButton('Field action').click()
+    expect(component.$call).toHaveBeenLastCalledWith('mountAction', 'fieldAction', {}, { schemaComponent: 'form.phone' })
+})
+
+it('copies native select labels and uses the nearer field instead of an outer entry', async () => {
+    const wrapper = fieldSurface({ items: [], statePath: 'data.phone', copyValue: true, revert: false }, '<label>Choice</label><select><option value="a" selected>Customer A</option></select>')
+    const outerEntry = document.createElement('div')
+    outerEntry.dataset.warpContextMenuEntry = 'infolist.outer'
+    wrapper.replaceWith(outerEntry)
+    outerEntry.append(wrapper)
+    const writeText = vi.fn(async () => {})
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+    target = wrapper.querySelector('label')
+    rightClick(); await flush(); menuButton('Copy value').click(); await flush()
+    expect(writeText).toHaveBeenCalledWith('Customer A')
+    expect(component.$call).toHaveBeenCalledWith('__warpContextMenu', ['form.phone'], 'field')
+})
+
+it('preserves the native menu for a known empty field and excludes page fallback', async () => {
+    fieldSurface({ items: [], statePath: 'data.phone', copyValue: true, revert: false }, '<label>Empty</label><input value="">')
+    target.dispatchEvent(new MouseEvent('pointerover', { bubbles: true }))
+    await flush()
+    expect(rightClick().defaultPrevented).toBe(false)
+    target = document.body
+    expect(rightClick().defaultPrevented).toBe(false)
+    expect(document.querySelector('[role=menu]')).toBeNull()
+})

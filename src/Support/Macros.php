@@ -4,6 +4,7 @@ namespace Qalainau\FilamentWarpContextMenu\Support;
 
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Field;
 use Filament\Infolists\Components\Entry;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Table;
@@ -24,6 +25,18 @@ final class Macros
     public static function get(object $owner, string $key, mixed $default = null): mixed
     {
         return self::$values[$owner][$key] ?? $default;
+    }
+
+    // Filament clones repeater schemas; closures retain the configured owner,
+    // while injected components refer to the actual rendered/resolved clone.
+    public static function inheritField(Field $source, Field $target): void
+    {
+        if ($source === $target) {
+            return;
+        }
+        foreach (['fieldEnabled', 'actions', 'copyValue', 'clear', 'revert'] as $key) {
+            self::set($target, $key, self::get($source, $key, $key === 'actions' ? [] : true));
+        }
     }
 
     public static function register(): void
@@ -109,6 +122,35 @@ final class Macros
 
             return $self;
         });
+        Field::macro('contextMenu', function (array|Closure $actions = []): Field {
+            $self = $this; // @phpstan-ignore variable.undefined
+            Macros::set($self, 'fieldEnabled', true);
+            Macros::set($self, 'actions', $actions);
+            $self->registerActions([function (Field $component) use ($self): array {
+                Macros::inheritField($self, $component);
+
+                return Surfaces::entryActions($component);
+            }]);
+            $self->extraFieldWrapperAttributes(function (Field $component) use ($self): array {
+                Macros::inheritField($self, $component);
+                if (str_starts_with($component->getKey() ?? '', 'mountedAction')) {
+                    return [];
+                }
+                request()->attributes->set('warpContextMenuFields', true);
+
+                return ['data-warp-context-menu-field' => $component->getKey()];
+            }, merge: true);
+
+            return $self;
+        });
+        foreach (['CopyValue' => 'copyValue', 'Clear' => 'clear', 'Revert' => 'revert'] as $method => $key) {
+            Field::macro('contextMenu'.$method, function (bool $condition = true) use ($key): Field {
+                $self = $this; // @phpstan-ignore variable.undefined
+                Macros::set($self, $key, $condition);
+
+                return $self;
+            });
+        }
         Entry::macro('contextMenu', function (array|Closure $actions): Entry {
             $self = $this; // @phpstan-ignore variable.undefined
             Macros::set($self, 'actions', $actions);

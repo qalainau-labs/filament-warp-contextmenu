@@ -8,5 +8,9 @@
   {"name":"entry before page", "input":{"entry":true,"pages":true},"expected":"entry"},
   {"name":"sidebar page", "input":{"pages":true},"expected":"page"},
   {"name":"pages off includes entry", "input":{"entry":true,"pages":false},"expected":null},
-  {"name":"unconfigured region", "input":{},"expected":null}
+  {"name":"unconfigured region", "input":{},"expected":null},
+  {"name":"field with pages disabled", "input":{"field":true,"pages":false},"expected":"field"},
+  {"name":"field before page", "input":{"field":true,"pages":true},"expected":"field"},
+  {"name":"table before field", "input":{"table":true,"enabled":true,"field":true},"expected":"table"},
+  {"name":"disabled table blocks field", "input":{"table":true,"enabled":false,"field":true},"expected":null}
 ]

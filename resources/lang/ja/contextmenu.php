@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'clear_value' => '空にする',
+    'revert_value' => '保存した値に戻す',
+    'label_field' => 'この欄の操作',
+    'empty_field' => 'この欄の操作はありません',
+
     'filter_by_value' => '「:value」だけを表示',
     'exclude_value' => '「:value」を除く',
     'sort_asc' => '昇順で並べる',

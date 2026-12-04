@@ -1,11 +1,12 @@
 // Table boundaries take precedence over page surfaces, including opted-out tables.
-export function surface({ table, record, header, entry, pages, enabled, headers = true, tableMenu = true }) {
+export function surface({ table, record, header, entry, field, pages, enabled, headers = true, tableMenu = true }) {
     if (table) {
         if (!enabled) return null
         if (record) return 'record'
         if (header) return headers ? 'column' : null
         return tableMenu ? 'table' : null
     }
+    if (field) return 'field'
     return pages ? (entry ? 'entry' : 'page') : null
 }
 

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'clear_value' => '清空',
+    'revert_value' => '恢复为已保存的值',
+    'label_field' => '此字段的操作',
+    'empty_field' => '此字段没有可用操作',
+
     'filter_by_value' => '仅显示“:value”',
     'exclude_value' => '排除“:value”',
     'sort_asc' => '升序排列',

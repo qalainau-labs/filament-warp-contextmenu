@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'clear_value' => '비우기',
+    'revert_value' => '저장된 값으로 되돌리기',
+    'label_field' => '이 필드의 작업',
+    'empty_field' => '이 필드에 사용할 수 있는 작업이 없습니다',
+
     'filter_by_value' => '“:value”만 표시',
     'exclude_value' => '“:value” 제외',
     'sort_asc' => '오름차순 정렬',

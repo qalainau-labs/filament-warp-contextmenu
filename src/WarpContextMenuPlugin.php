@@ -35,7 +35,7 @@ class WarpContextMenuPlugin implements Plugin
 
     public function register(Panel $panel): void
     {
-        $panel->renderHook(PanelsRenderHook::PAGE_END, fn () => $this->hasPages && Filament::auth()->check()
+        $panel->renderHook(PanelsRenderHook::PAGE_END, fn () => ($this->hasPages || request()->attributes->get('warpContextMenuFields', false)) && Filament::auth()->check()
             ? view()->file(__DIR__.'/../resources/views/marker.blade.php', ['config' => Support\Menus::clientConfig('page')]) : '');
     }
 

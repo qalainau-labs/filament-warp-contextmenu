@@ -87,6 +87,12 @@ class WarpContextMenuServiceProvider extends PackageServiceProvider
                     Macros::set($component, 'skippedMenuRender', false);
                 }
             }
+            if ($method === '__warpContextMenuRevert') {
+                Support\Surfaces::revert($component, $params[0] ?? null);
+                $returnEarly(null);
+
+                return null;
+            }
             if ($method === '__warpContextMenuFilter') {
                 Support\FilterByValue::apply($component, $params);
                 $returnEarly(null);
@@ -103,7 +109,7 @@ class WarpContextMenuServiceProvider extends PackageServiceProvider
                 $kind = is_string($kind) ? $kind : '';
                 // Livewire bundles hover prefetches with other menu requests. Keep
                 // duplicate protection per component/surface, allowing entry keys.
-                $requestKey = serialize([$component->getId(), $kind, $kind === 'entry' ? ($keys[0] ?? null) : null]);
+                $requestKey = serialize([$component->getId(), $kind, in_array($kind, ['entry', 'field'], true) ? ($keys[0] ?? null) : null]);
                 $fetched = request()->attributes->get('warpContextMenuFetched', []);
                 if (isset($fetched[$requestKey])) {
                     $returnEarly([]);

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'clear_value' => '清空',
+    'revert_value' => '還原為已儲存的值',
+    'label_field' => '此欄位的操作',
+    'empty_field' => '此欄位沒有可用操作',
+
     'filter_by_value' => '只顯示「:value」',
     'exclude_value' => '排除「:value」',
     'sort_asc' => '升冪排序',

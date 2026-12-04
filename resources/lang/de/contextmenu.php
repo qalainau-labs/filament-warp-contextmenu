@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'clear_value' => 'Leeren',
+    'revert_value' => 'Auf gespeicherten Wert zurücksetzen',
+    'label_field' => 'Aktionen für dieses Feld',
+    'empty_field' => 'Keine Aktionen für dieses Feld',
+
     'filter_by_value' => 'Nur „:value“ anzeigen',
     'exclude_value' => '„:value“ ausblenden',
     'sort_asc' => 'Aufsteigend sortieren',

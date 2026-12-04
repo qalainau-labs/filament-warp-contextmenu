@@ -277,6 +277,8 @@ public function getContextMenuActions(): array
 }
 ```
 
+Field menus opted in with `contextMenu()` continue to work with `pages(false)`.
+
 ### Infolist entries
 
 Entries offer Copy value by default, followed by page commands. Add native entry actions with `Entry::contextMenu(array|Closure)` or disable copying for one entry:
@@ -291,6 +293,43 @@ TextEntry::make('private_note')->contextMenuCopyValue(false);
 ```
 
 Entry actions use Filament’s schema action context and normal visibility and authorization checks. Hidden entries and entries inside hidden parents return no menu payload. `pages(false)` also disables entry menus.
+
+### Form fields
+
+On an edit page, people often change a field and then want the old value back, or want to jump to the record a select points to. Opt in with `contextMenu()` and right-click the field's label or the space around the input. The menu has your Filament actions, then **Copy value**, **Clear** and **Revert to saved value**, then the page actions (when page menus are on).
+
+```php
+use App\Filament\Resources\Customers\CustomerResource;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
+
+TextInput::make('number')->contextMenu(); // Only the built-in items.
+
+Select::make('customer_id')
+    ->relationship('customer', 'name')
+    ->contextMenu([
+        Action::make('openCustomer')
+            ->label('Open customer')
+            ->visible(fn (Get $get): bool => filled($get('customer_id')))
+            ->url(fn (Get $get): ?string => $get('customer_id')
+                ? CustomerResource::getUrl('edit', ['record' => $get('customer_id')])
+                : null),
+    ])
+    ->contextMenuClear(false); // Keep Copy value and Revert, hide Clear.
+```
+
+**Revert to saved value** reloads that one field from the database with Filament's own `refreshFormData()`, the same way the edit page filled it. Other fields keep what you typed. **Clear** sets the field to empty (`null`, or `[]` for fields that hold a list).
+
+| Method | Argument | Default |
+| --- | --- | --- |
+| `contextMenu()` | Array or closure of Actions, ActionGroups and `ContextMenu::separator()` | `[]` |
+| `contextMenuCopyValue()` | Enable copying a nonempty value | `true` |
+| `contextMenuClear()` | Enable clearing an editable field | `true` |
+| `contextMenuRevert()` | Enable restoring the saved value | `true` |
+
+Right-click an input, textarea, native select, or editable content to use the browser's menu; right-click its label or wrapper to use the field menu. Clear is unavailable for disabled or read-only fields and Toggle/Checkbox fields. Revert to saved value is available only for enabled fields directly under the main form's state path on EditRecord/ViewRecord pages with a record. Fields inside Repeater/Builder or relationship groups cannot revert. Fields inside action dialogs are excluded. Field menus also work with `pages(false)`.
 
 ### Links and copying
 

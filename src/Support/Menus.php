@@ -207,6 +207,9 @@ final class Menus
 
     public static function fetch(Component $component, array $keys = [], string $kind = 'record'): array
     {
+        if ($kind === 'field') {
+            return Surfaces::field($component, $keys[0] ?? null);
+        }
         if ($kind === 'entry') {
             return Surfaces::entry($component, $keys[0] ?? null, self::pagesEnabled());
         }
@@ -340,6 +343,7 @@ final class Menus
             'headers' => $table ? Macros::get($table, 'headers', true) : false,
             'tableMenu' => $table ? Macros::get($table, 'table', true) : false,
             'kind' => $kind,
+            'pages' => self::pagesEnabled(),
             'copyCell' => $table ? Macros::get($table, 'copyCell', true) : false,
             'links' => $table ? Macros::get($table, 'links', true) : false,
             'bulk' => $table ? Macros::get($table, 'bulkEnabled', false) : false,
