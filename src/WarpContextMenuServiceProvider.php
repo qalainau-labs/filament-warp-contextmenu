@@ -13,6 +13,7 @@ use Livewire\Livewire;
 use Qalainau\FilamentWarpContextMenu\Assets\ContextMenuAlpineComponent;
 use Qalainau\FilamentWarpContextMenu\Assets\ContextMenuCss;
 use Qalainau\FilamentWarpContextMenu\Diagnostics\WarpDoctor;
+use Qalainau\FilamentWarpContextMenu\Shortcuts\ShortcutHelp;
 use Qalainau\FilamentWarpContextMenu\Support\Macros;
 use Qalainau\FilamentWarpContextMenu\Support\Menus;
 use Spatie\LaravelPackageTools\Package;
@@ -29,9 +30,22 @@ class WarpContextMenuServiceProvider extends PackageServiceProvider
         $package->name(static::$name)->hasViews('warp-contextmenu');
     }
 
+    public function packageRegistered(): void
+    {
+        parent::packageRegistered();
+        ShortcutHelp::registerMacro();
+    }
+
     public function packageBooted(): void
     {
         WarpDoctor::register($this->app, 'qalainau/filament-warp-contextmenu', dirname(__DIR__));
+        ShortcutHelp::register($this->app, 'warp-contextmenu::shortcuts', '[data-warp-context-menu-config], [data-warp-context-menu-entry], [data-warp-context-menu-field], [data-warp-context-menu-repeater]', [
+            'open' => 'MenuKey / Shift+F10',
+            'move' => 'Up / Down',
+            'submenu' => 'Right / Left',
+            'run' => 'Enter / Space',
+            'close' => 'Esc',
+        ]);
 
         $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'warp-contextmenu');
         if ($this->app->runningInConsole()) {

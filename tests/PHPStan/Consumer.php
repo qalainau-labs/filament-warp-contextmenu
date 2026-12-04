@@ -16,3 +16,9 @@ function warpContextMenuConsumer(Table $table): array
         Action::make('status')->contextMenuChecked(true)->contextMenuKeywords(['paid'])->contextMenuCopy(fn () => 'INV-1')->label('Status'),
     ];
 }
+
+/** キー操作の一覧（? で開く）：どの Warp のプラグインも登録するパネルのマクロ */
+function warpContextMenuShortcutHelpConsumer(\Filament\Panel $panel): \Filament\Panel
+{
+    return $panel->warpShortcutHelp()->warpShortcutHelp(fn (): bool => true);
+}

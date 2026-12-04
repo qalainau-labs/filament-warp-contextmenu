@@ -425,6 +425,24 @@ See the [Warp Clipboard README](https://github.com/qalainau-labs/filament-warp-c
 
 Filament `keyBindings()` are displayed alongside their actions, using Mac or Ctrl notation as appropriate.
 
+**Show these keys to your users (opt-in).** Call `->warpShortcutHelp()` on the panel (in your `PanelProvider`).
+Then `?` opens a list of the keys that work on the current page, in the user's language, grouped by the Warp
+components on that page. It does nothing while someone is typing in a field, and Esc closes it.
+With several Warp plugins installed there is still one list. Without the call, pages are unchanged.
+
+```php
+return $panel
+    // ...
+    ->warpShortcutHelp(); // or ->warpShortcutHelp(fn (): bool => auth()->user()->prefers_shortcuts)
+```
+
+Add your own keys to the list with two attributes on any element of the page (`Mod` is ⌘ on a Mac and Ctrl elsewhere,
+`/` separates alternatives):
+
+```blade
+<x-filament::button wire:click="save" data-warp-shortcut="Mod+S" data-warp-shortcut-label="{{ __('Save') }}">
+```
+
 ## Touch
 
 Hold a row for 500ms to open its menu. Moving more than 10px or scrolling cancels the hold. Below 640px the menu becomes a full-width bottom sheet with larger touch targets. Opening a submenu replaces the current level inside the sheet; **‹ Back** returns to the parent. Search remains inside the sheet. Menus close on outside interaction, outside scrolling, resizing or navigation.
