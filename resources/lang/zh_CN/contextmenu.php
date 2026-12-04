@@ -45,4 +45,8 @@ return [
     'copy_row' => '复制行',
     'search_placeholder' => '搜索…',
     'search_empty' => '没有与“:query”匹配的操作',
+    'move_to_top' => '移至顶部',
+    'move_to_bottom' => '移至底部',
+    'label_repeater' => '此项目的操作',
+    'empty_repeater' => '此项目没有可用操作',
 ];

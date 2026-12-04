@@ -45,4 +45,8 @@ return [
     'copy_row' => 'Copia riga',
     'search_placeholder' => 'Cerca…',
     'search_empty' => 'Nessuna azione corrisponde a «:query»',
+    'move_to_top' => 'Sposta all’inizio',
+    'move_to_bottom' => 'Sposta alla fine',
+    'label_repeater' => 'Azioni per questo elemento',
+    'empty_repeater' => 'Nessuna azione per questo elemento',
 ];

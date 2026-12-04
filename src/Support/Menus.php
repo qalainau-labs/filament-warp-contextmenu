@@ -207,6 +207,9 @@ final class Menus
 
     public static function fetch(Component $component, array $keys = [], string $kind = 'record'): array
     {
+        if ($kind === 'repeater') {
+            return RepeaterMenus::fetch($component, $keys[0] ?? null, $keys[1] ?? null);
+        }
         if ($kind === 'field') {
             return Surfaces::field($component, $keys[0] ?? null);
         }

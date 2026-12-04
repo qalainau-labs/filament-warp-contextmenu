@@ -45,4 +45,8 @@ return [
     'copy_row' => '複製列',
     'search_placeholder' => '搜尋…',
     'search_empty' => '沒有符合「:query」的操作',
+    'move_to_top' => '移至頂端',
+    'move_to_bottom' => '移至底端',
+    'label_repeater' => '此項目的操作',
+    'empty_repeater' => '此項目沒有可用操作',
 ];

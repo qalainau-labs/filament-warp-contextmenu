@@ -4,7 +4,9 @@ namespace Qalainau\FilamentWarpContextMenu\Support;
 
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Builder;
 use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Repeater;
 use Filament\Infolists\Components\Entry;
 use Filament\Tables\Columns\Column;
 use Filament\Tables\Table;
@@ -124,6 +126,9 @@ final class Macros
         });
         Field::macro('contextMenu', function (array|Closure $actions = []): Field {
             $self = $this; // @phpstan-ignore variable.undefined
+            if ($self instanceof Repeater || $self instanceof Builder) {
+                return RepeaterMenus::configure($self, $actions);
+            }
             Macros::set($self, 'fieldEnabled', true);
             Macros::set($self, 'actions', $actions);
             $self->registerActions([function (Field $component) use ($self): array {

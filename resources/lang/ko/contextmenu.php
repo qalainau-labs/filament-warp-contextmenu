@@ -45,4 +45,8 @@ return [
     'copy_row' => '행 복사',
     'search_placeholder' => '검색…',
     'search_empty' => '“:query”에 해당하는 작업이 없습니다',
+    'move_to_top' => '맨 위로 이동',
+    'move_to_bottom' => '맨 아래로 이동',
+    'label_repeater' => '이 항목의 작업',
+    'empty_repeater' => '이 항목에 사용할 수 있는 작업이 없습니다',
 ];

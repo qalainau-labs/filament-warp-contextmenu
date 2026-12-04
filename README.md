@@ -331,6 +331,42 @@ Select::make('customer_id')
 
 Right-click an input, textarea, native select, or editable content to use the browser's menu; right-click its label or wrapper to use the field menu. Clear is unavailable for disabled or read-only fields and Toggle/Checkbox fields. Revert to saved value is available only for enabled fields directly under the main form's state path on EditRecord/ViewRecord pages with a record. Fields inside Repeater/Builder or relationship groups cannot revert. Fields inside action dialogs, and fields drawn in a Warp Repeater canvas row, are excluded. Field menus also work with `pages(false)`.
 
+### Repeater and Builder items
+
+Opt in with `contextMenu()` to right-click a single Repeater row or Builder block. This uses the item's native Filament actions, with the item label as the menu heading when configured on a Repeater. Inputs keep the browser menu; an opted-in field's label opens its field menu.
+
+```php
+Repeater::make('lines')
+    ->schema([TextInput::make('product'), TextInput::make('qty')->numeric()])
+    ->itemLabel(fn (array $state): ?string => $state['product'] ?? null)
+    ->cloneable()
+    ->collapsible()
+    ->contextMenu();
+
+Builder::make('blocks')->blocks([
+    Block::make('heading')->schema([TextInput::make('text')]),
+])->cloneable()->contextMenu([
+    Action::make('inspect')->action(function (array $arguments, Builder $component) {
+        $item = $component->getRawState()[$arguments['item']];
+        // Inspect the selected block.
+    }),
+]);
+```
+
+Additional actions (an array or closure returning an array) appear only in the menu, not as buttons in the item header. They receive `$arguments['item']` (the item's key) and run through Filament like the native item actions. They appear first, followed by clone, movement, collapse/expand and delete, separated into groups.
+
+| Item | Availability |
+| --- | --- |
+| Clone | `cloneable()` and below `maxItems()` |
+| Move up / down | `reorderable()`; hidden at the corresponding edge |
+| Move to top / bottom | Drag and drop reordering enabled and the native reorder action visible; hidden at the corresponding edge |
+| Collapse / expand | `collapsible()`; matches the item's current collapsed state |
+| Delete | `deletable()` and above `minItems()` |
+
+All items respect native action visibility, authorization and disabled state. A disabled Repeater or Builder opens no item menu. Customizations through `cloneAction()`, `deleteAction()` and the other native action methods, including confirmation dialogs and permissions, continue to apply because the menu mounts Filament's own actions. Collapse/expand toggles the item's Alpine state locally. Item menus also work with `pages(false)`.
+
+For nested repeaters/builders, the closest sortable item belongs exclusively to its nearest Repeater/Builder. If that inner component has no `contextMenu()`, its items do not open the outer component's menu. Right-click the outer item's own header to operate on the outer item.
+
 ### Links and copying
 
 On a table cell, **Copy cell text** is available by default. On an underlying link, **Open link in new tab** and **Copy link address** are added in their own section after the copying actions.

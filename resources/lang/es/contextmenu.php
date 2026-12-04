@@ -45,4 +45,8 @@ return [
     'copy_row' => 'Copiar fila',
     'search_placeholder' => 'Buscar…',
     'search_empty' => 'No hay acciones que coincidan con «:query»',
+    'move_to_top' => 'Mover al principio',
+    'move_to_bottom' => 'Mover al final',
+    'label_repeater' => 'Acciones para este elemento',
+    'empty_repeater' => 'No hay acciones para este elemento',
 ];

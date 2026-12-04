@@ -45,4 +45,8 @@ return [
     'copy_row' => 'Copy row',
     'search_placeholder' => 'Search…',
     'search_empty' => 'No actions match “:query”',
+    'move_to_top' => 'Move to top',
+    'move_to_bottom' => 'Move to bottom',
+    'label_repeater' => 'Actions for this item',
+    'empty_repeater' => 'No actions for this item',
 ];

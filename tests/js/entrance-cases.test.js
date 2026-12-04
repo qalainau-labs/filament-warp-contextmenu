@@ -62,6 +62,16 @@ const fixtures = [
         requests: [[['infolist.name'], 'entry'], [[], 'page']],
         reply: kind => kind === 'entry' ? { items: [], copyValue: false } : [],
     }],
+    ['field', {
+        html: '<div data-warp-context-menu-kind="page" data-warp-context-menu-config></div><div data-warp-context-menu-field="form.name"><label data-target>Name</label></div>',
+        requests: [[['form.name'], 'field'], [[], 'page']],
+        reply: kind => kind === 'field' ? { items: [], copyValue: false } : [],
+    }],
+    ['repeater', {
+        html: '<div data-warp-context-menu-kind="page" data-warp-context-menu-config></div><div class="fi-fo-repeater" data-warp-context-menu-repeater="form.lines"><ul><li x-sortable-item="abc"><span data-target>Item</span></li></ul></div>',
+        requests: [[['form.lines', 'abc'], 'repeater']],
+        reply: () => ({ items: [] }),
+    }],
     ['page', {
         html: '<div data-warp-context-menu-kind="page" data-warp-context-menu-config></div><p data-target>Page background</p>',
         requests: [[[], 'page']],
@@ -108,7 +118,7 @@ it('has exactly one driver and fixture for every menu.open entrance and surface'
 })
 
 it('lists every surface reachable through all boolean inputs and bulk selection', () => {
-    const keys = ['table', 'record', 'header', 'entry', 'pages', 'enabled', 'headers', 'tableMenu']
+    const keys = ['table', 'record', 'header', 'entry', 'field', 'repeater', 'pages', 'enabled', 'headers', 'tableMenu']
     const reachable = new Set(['bulk'])
     for (let bits = 0; bits < 2 ** keys.length; bits++) {
         const kind = surface(Object.fromEntries(keys.map((key, index) => [key, Boolean(bits & (1 << index))])))
@@ -131,13 +141,13 @@ it.each(combinations)('$entrance / $kind follows $expected for an empty menu', a
     const messages = {
         loading: 'Loading', empty: 'No record actions',
         empty_bulk: 'No bulk actions', empty_column: 'No column actions',
-        empty_table: 'No table actions', empty_entry: 'No entry actions', empty_page: 'No page actions',
+        empty_table: 'No table actions', empty_repeater: 'No item actions', empty_field: 'No field actions', empty_entry: 'No entry actions', empty_page: 'No page actions',
         [`label_${kind}`]: `${kind} actions`,
     }
     const marker = document.querySelector('[data-warp-context-menu-config]')
     // Omit page/table convenience labels so their built-in commands cannot appear.
     marker.dataset.warpContextMenuConfig = JSON.stringify({
-        kind: ['entry', 'page'].includes(kind) ? 'page' : 'record',
+        kind: ['entry', 'field', 'repeater', 'page'].includes(kind) ? 'page' : 'record',
         headers: true, tableMenu: true, bulk: kind === 'bulk',
         copyCell: false, links: false, clipboardMenu: false,
         selectedCount: ':count selected', messages, css: 'data:text/css,',

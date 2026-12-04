@@ -45,4 +45,8 @@ return [
     'copy_row' => '行をコピー',
     'search_placeholder' => '検索…',
     'search_empty' => '「:query」に合う操作はありません',
+    'move_to_top' => '先頭へ移動',
+    'move_to_bottom' => '末尾へ移動',
+    'label_repeater' => 'この項目の操作',
+    'empty_repeater' => 'この項目の操作はありません',
 ];

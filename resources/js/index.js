@@ -1,3 +1,4 @@
+import { reorderItem } from './core/repeater.js'
 import { recordItems } from './core/filters.js'
 import { surface, hideColumn, keyboardTarget } from './core/surfaces.js'
 import { search, shouldShowSearch } from './core/search.js'
@@ -35,18 +36,21 @@ function targetFor(target) {
     const nearest = target.closest('[data-warp-context-menu-entry], [data-warp-context-menu-field]')
     const entry = nearest?.matches('[data-warp-context-menu-entry]') ? nearest : null
     const field = nearest?.matches('[data-warp-context-menu-field]') ? nearest : null
+    const repeaterItem = target.closest('[x-sortable-item]')
+    const repeaterOwner = repeaterItem?.parentElement.closest('.fi-fo-repeater, .fi-fo-builder')
+    const repeater = repeaterOwner?.matches('[data-warp-context-menu-repeater]') ? repeaterOwner : null
     const pageConfig = pageMarker ? JSON.parse(pageMarker.dataset.warpContextMenuConfig) : null
     const header = target.closest('[data-warp-context-menu-header]')
     const tableConfig = marker ? JSON.parse(marker.dataset.warpContextMenuConfig) : null
-    const kind = surface({ table: !!table, record: !!key, header: !!target.closest('th'), entry: !!entry, field: !!field, pages: !!pageMarker && pageConfig.pages !== false, enabled: !!marker, headers: tableConfig?.headers, tableMenu: tableConfig?.tableMenu })
+    const kind = surface({ table: !!table, record: !!key, header: !!target.closest('th'), entry: !!entry, field: !!field, repeater: !!repeater, pages: !!pageMarker && pageConfig.pages !== false, enabled: !!marker, headers: tableConfig?.headers, tableMenu: tableConfig?.tableMenu })
     const selected = table ? marker : pageMarker
     if (!selected || !kind) return null
     const pageComponentEl = pageMarker?.closest('[wire\\:id]')
-    const componentEl = (['entry', 'field'].includes(kind) ? (field ?? entry).closest('[wire\\:id]') : null) ?? selected.closest('[wire\\:id]')
+    const componentEl = (['entry', 'field', 'repeater'].includes(kind) ? (field ?? entry ?? repeater).closest('[wire\\:id]') : null) ?? selected.closest('[wire\\:id]')
     const component = window.Livewire?.find(componentEl?.getAttribute('wire:id'))
     if (!component) return null
     const config = { ...JSON.parse(selected.dataset.warpContextMenuConfig), kind }
-    return { row: key ? row : null, key, table, entry, field, column: header?.dataset.warpContextMenuHeader, config, component, pageComponentEl, pageComponent: pageComponentEl ? window.Livewire?.find(pageComponentEl.getAttribute('wire:id')) : null, componentEl, target }
+    return { row: key ? row : null, key, table, entry, field, repeater, repeaterItem, column: header?.dataset.warpContextMenuHeader, config, component, pageComponentEl, pageComponent: pageComponentEl ? window.Livewire?.find(pageComponentEl.getAttribute('wire:id')) : null, componentEl, target }
 
 }
 
@@ -84,7 +88,7 @@ function surfaceRequest(context, kind = context.config.kind) {
     const component = page ? context.pageComponent ?? context.component : context.component
     let entries = surfaceCache.get(componentEl)
     if (!entries) { entries = new Map(); surfaceCache.set(componentEl, entries) }
-    const keys = kind === 'field' ? [context.field.dataset.warpContextMenuField] : kind === 'entry' ? [context.entry.dataset.warpContextMenuEntry] : []
+    const keys = kind === 'repeater' ? [context.repeater.dataset.warpContextMenuRepeater, context.repeaterItem.getAttribute('x-sortable-item')] : kind === 'field' ? [context.field.dataset.warpContextMenuField] : kind === 'entry' ? [context.entry.dataset.warpContextMenuEntry] : []
     const key = JSON.stringify([kind, keys])
     return { entries, key, component, keys, kind }
 }
@@ -146,6 +150,24 @@ function fieldItems(context, payload, pageItems, state) {
     return [...(payload?.items ?? []), { type: 'separator' }, ...builtins, { type: 'separator' }, ...owned(pageItems ?? [])]
 }
 
+function repeaterItems(context, payload) {
+    const itemKey = context.repeaterItem.getAttribute('x-sortable-item')
+    const siblings = [...context.repeaterItem.parentElement.children].filter(item => item.hasAttribute('x-sortable-item'))
+    const keys = siblings.map(item => item.getAttribute('x-sortable-item'))
+    const scope = window.Alpine.$data(context.repeaterItem)
+    return (payload?.items ?? []).flatMap(item => {
+        const operation = item.operation ?? item.name
+        if (['moveUp', 'move_to_top'].includes(operation) && keys[0] === itemKey) return []
+        if (['moveDown', 'move_to_bottom'].includes(operation) && keys.at(-1) === itemKey) return []
+        if (['collapse', 'expand'].includes(operation)) {
+            if (typeof scope?.isCollapsed !== 'boolean' || (operation === 'expand') !== scope.isCollapsed) return []
+            return [{ ...item, run: () => { scope.isCollapsed = !scope.isCollapsed } }]
+        }
+        if (['move_to_top', 'move_to_bottom'].includes(operation)) return [{ ...item, arguments: { items: reorderItem(keys, itemKey, operation) } }]
+        return [item]
+    })
+}
+
 function isKnownEmpty(context) {
     if (!context.row) {
         const entry = settledSurface(context)
@@ -156,7 +178,8 @@ function isKnownEmpty(context) {
             const page = context.config.pages !== false ? settledSurface(context, 'page') : { settled: true, payload: [] }
             if (!page?.settled) return false
             items = (kind === 'field' ? fieldItems : entryItems)(context, entry.payload, page.payload, null)
-        } else if (kind === 'table' || kind === 'column') items = tableItems(context, entry.payload, null, null)
+        } else if (kind === 'repeater') items = repeaterItems(context, entry.payload)
+        else if (kind === 'table' || kind === 'column') items = tableItems(context, entry.payload, null, null)
         else items = entry.payload ?? []
         if (context.config.pages !== false && ['page', 'entry', 'field'].includes(kind)) items = [...items, ...pageCopies(context, null)]
         if (context.config.pages !== false && ['page', 'entry', 'field'].includes(kind) && context.config.clipboardMenu !== false && window.WarpClipboard?.enabled()) return false
@@ -246,7 +269,7 @@ function activate(item, state, button) {
     } else if (state.kind === 'bulk') {
         window.Alpine.$data(state.context.table).mountAction(item.name, item.arguments ?? {}, { ...item.context, table: true, bulk: true })
     } else {
-        ;(item.owner ?? state.context.component).$call('mountAction', item.name, item.arguments ?? {}, ['page', 'entry', 'field'].includes(state.kind) ? item.context ?? {} : state.kind === 'table' ? { ...item.context, table: true } : { ...item.context, table: true, recordKey: state.context.key })
+        ;(item.owner ?? state.context.component).$call('mountAction', item.name, item.arguments ?? {}, ['page', 'entry', 'field', 'repeater'].includes(state.kind) ? item.context ?? {} : state.kind === 'table' ? { ...item.context, table: true } : { ...item.context, table: true, recordKey: state.context.key })
     }
     close(true)
 }
@@ -497,6 +520,12 @@ async function open(context, anchor, keyboard = false) {
     } else if (kind === 'column' || kind === 'table') {
         const payload = await fetchSurface(context)
         items = tableItems(context, payload, state, scope)
+    } else if (kind === 'repeater') {
+        const payload = await fetchSurface(context)
+        if (active !== state) return
+        if (Array.isArray(payload) && !payload.length) { close(); return }
+        state.heading = payload?.heading
+        items = repeaterItems(context, payload)
     } else if (['entry', 'field'].includes(kind)) {
         const [payload, pageItems] = await Promise.all([fetchSurface(context), context.config.pages !== false ? fetchSurface(context, 'page') : []])
         items = (kind === 'field' ? fieldItems : entryItems)(context, payload, pageItems, state)
@@ -557,7 +586,7 @@ function bootstrap(marker) {
     })
     document.addEventListener('pointerover', event => {
         const pointed = targetFor(event.target)
-        if (['record', 'column', 'entry', 'field'].includes(pointed?.config.kind)) lastTarget = event.target
+        if (['record', 'column', 'entry', 'field', 'repeater'].includes(pointed?.config.kind)) lastTarget = event.target
         const context = pointed ?? targetFor(event.target.closest?.('.fi-ta')?.querySelector('[wire\\:key*=".table.records."]'))
         if (!context) return
         if (context.row) {

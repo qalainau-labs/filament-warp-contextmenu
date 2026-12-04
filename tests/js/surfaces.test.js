@@ -9,3 +9,9 @@ it('hides a grouped toggleable column without changing unrelated or original sta
     expect(hideColumn(columns, 'name')).toEqual(columns)
     expect(columns[0].columns[0].isToggled).toBe(true)
 })
+
+it('prioritizes fields over items and items over page menus even with pages disabled', () => {
+    expect(surface({ field: true, repeater: true, pages: false })).toBe('field')
+    expect(surface({ repeater: true, pages: false })).toBe('repeater')
+    expect(surface({ table: true, enabled: false, repeater: true })).toBe(null)
+})

@@ -9,7 +9,7 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 - `$table->contextMenuHeading()` shows a gray heading at the top of each row menu (the record title, or your own text from a closure), so people can see which record the menu belongs to. `false` also hides the record title on the phone sheet. Without it, menus look as before.
 - Filter by a cell's value: with `$table->contextMenuFilterByValue()` (or `->contextMenuFilter('filter')` on a column), right-clicking a cell offers “Show only “Paid”” and, for multiple select filters, “Hide “Paid””. The value goes into the table's own `SelectFilter` or `TernaryFilter`, and the table reloads. The value is read again from the record on the server, so the browser cannot send a different value.
 - Form field menus: `TextInput::make('phone')->contextMenu([...])` opens a menu from the field's label or the space around it, with your actions plus Copy value, Clear and Revert to saved value (on edit pages, one field is reloaded from the database). Right-clicking inside the input still opens the browser's menu. Field menus also work with `WarpContextMenuPlugin::make()->pages(false)`.
-
+- Repeater and Builder item menus: `Repeater::make('lines')->contextMenu()` lets people right-click an item to clone it, move it up, down, to the top or to the bottom, collapse or expand it, or delete it. These are Filament's own item actions, so your confirmations and permissions still apply. You can add your own actions; they appear only in the menu. The item label is shown as the menu heading.
 ## [1.1.0] - 2026-12-01
 
 ### Added

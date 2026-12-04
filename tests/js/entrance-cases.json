@@ -9,7 +9,9 @@
         "column",
         "table",
         "entry",
-        "page"
+        "page",
+        "field",
+        "repeater"
       ],
       "find": [
         {

@@ -45,4 +45,8 @@ return [
     'copy_row' => 'Zeile kopieren',
     'search_placeholder' => 'Suchen …',
     'search_empty' => 'Keine passenden Aktionen für „:query“',
+    'move_to_top' => 'An den Anfang verschieben',
+    'move_to_bottom' => 'Ans Ende verschieben',
+    'label_repeater' => 'Aktionen für diesen Eintrag',
+    'empty_repeater' => 'Keine Aktionen für diesen Eintrag',
 ];

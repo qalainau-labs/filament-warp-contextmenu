@@ -45,4 +45,8 @@ return [
     'copy_row' => 'Copier la ligne',
     'search_placeholder' => 'Rechercher…',
     'search_empty' => 'Aucune action ne correspond à « :query »',
+    'move_to_top' => 'Déplacer au début',
+    'move_to_bottom' => 'Déplacer à la fin',
+    'label_repeater' => 'Actions pour cet élément',
+    'empty_repeater' => 'Aucune action pour cet élément',
 ];
