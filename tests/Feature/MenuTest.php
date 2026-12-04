@@ -385,3 +385,27 @@ it('includes the configured record title and no title without one', function () 
         });
     }
 });
+
+it('adds a row heading only when contextMenuHeading() is configured', function () {
+    $cases = [
+        'default' => [fn (Table $table) => $table->recordTitleAttribute('name'), null, 'Alice'],
+        'title' => [fn (Table $table) => $table->recordTitleAttribute('name')->contextMenuHeading(), 'Alice', 'Alice'],
+        'title without one' => [fn (Table $table) => $table->contextMenuHeading(), null, null],
+        'closure' => [fn (Table $table) => $table->contextMenuHeading(fn (Customer $record) => " INV-{$record->id} · {$record->name} "), 'INV-'.$this->record->id.' · Alice', null],
+        'closure null' => [fn (Table $table) => $table->contextMenuHeading(fn () => null), null, null],
+        'off' => [fn (Table $table) => $table->recordTitleAttribute('name')->contextMenuHeading(false), null, null],
+    ];
+    foreach ($cases as $name => [$configure, $heading, $title]) {
+        MenuTable::$configure = $configure;
+        livewire(MenuTable::class)->call('__warpContextMenu', [$this->record->id])->assertReturned(function ($data) use ($name, $heading, $title) {
+            $row = $data[$this->record->id];
+            expect($row['heading'] ?? null)->toBe($heading, $name)
+                ->and($row['title'])->toBe($title, $name);
+            if ($name === 'default') {
+                expect($row)->not->toHaveKey('heading');
+            }
+
+            return true;
+        });
+    }
+});

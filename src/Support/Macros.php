@@ -75,6 +75,13 @@ final class Macros
 
             return $self;
         });
+        Table::macro('contextMenuHeading', function (bool|Closure $heading = true): Table {
+            $self = $this; // @phpstan-ignore variable.undefined
+            Macros::set($self, 'enabled', true);
+            Macros::set($self, 'heading', $heading);
+
+            return $self;
+        });
         Table::macro('contextMenuHeaders', function (bool $condition = true): Table {
             $self = $this; // @phpstan-ignore variable.undefined
             Macros::set($self, 'enabled', true);

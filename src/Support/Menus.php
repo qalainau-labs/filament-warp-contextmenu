@@ -235,7 +235,11 @@ final class Menus
             if (! $record) {
                 continue;
             }
-            $result[(string) $key]['title'] = $record instanceof Model ? Surfaces::recordTitle($table, $record) : null;
+            $heading = Macros::get($table, 'heading');
+            $result[(string) $key]['title'] = $record instanceof Model && $heading !== false ? Surfaces::recordTitle($table, $record) : null;
+            if ($heading !== null && $heading !== false) {
+                $result[(string) $key]['heading'] = $heading === true ? $result[(string) $key]['title'] : self::text($table->evaluate($heading, ['record' => $record], [Model::class => $record, $record::class => $record]));
+            }
             $result[(string) $key]['items'] = self::serialize($prepared['record'], $record);
             foreach ($prepared['cells'] as $column => $actions) {
                 $result[(string) $key]['cells'][$column] = self::serialize($actions, $record);

@@ -4,6 +4,10 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `$table->contextMenuHeading()` shows a gray heading at the top of each row menu (the record title, or your own text from a closure), so people can see which record the menu belongs to. `false` also hides the record title on the phone sheet. Without it, menus look as before.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

@@ -153,6 +153,29 @@ The `invoices.print` route in this example is an application route you provide. 
 
 Action names must be unique across the row and cell menus. They must also not conflict with a different action registered on the table. For example, `Action::make('send')` in both the row menu and an email column's menu throws a `LogicException`; call the cell action `emailCustomer` instead. To reuse a registered action, use the same action object or the no-argument `contextMenu()`.
 
+### Menu heading (which record is this?)
+
+On a large table it is easy to right-click one row and act on the row next to it. `contextMenuHeading()` puts a gray heading at the top of every row menu, so the person can see which record the menu belongs to before choosing an item.
+
+```php
+// Use the table's record title (recordTitleAttribute() or recordTitle()).
+$table->contextMenu()->recordTitleAttribute('number')->contextMenuHeading();
+
+// Or write your own heading for each record.
+$table->contextMenu()->contextMenuHeading(
+    fn (Invoice $record): string => "{$record->number} · {$record->status->getLabel()}",
+);
+```
+
+| Argument | Behavior |
+| --- | --- |
+| not called (default) | No heading on desktop. The phone sheet shows the record title when the table has one, as before. |
+| `true` | The record title, on desktop and on phones. Nothing is shown when the table has no record title. |
+| `Closure` | Called with `$record` (and the model's class for type-hinted injection). Return a string, or `null` for no heading on that row. |
+| `false` | No heading anywhere, including the phone sheet. |
+
+The heading is plain text (HTML is shown as text). It is not a menu item: keyboard navigation and search skip it. When two or more selected rows open the bulk menu, the selected-count heading is shown instead.
+
 ### Selected records
 
 ![Actions for selected invoices](art/screenshot-bulk.png)
