@@ -4,13 +4,15 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-05
+
 ### Added
 
-- Keyboard shortcuts list (opt-in): with `$panel->warpShortcutHelp()`, pressing `?` on any page of the panel (not while typing in a field) opens one list of the keys that work there, grouped by the Warp components on the page, in the user's language. Mark your own keys with `data-warp-shortcut="Mod+S" data-warp-shortcut-label="Save"`. With several Warp plugins installed there is still one list. Without the call, pages are unchanged.
 - `$table->contextMenuHeading()` shows a gray heading at the top of each row menu (the record title, or your own text from a closure), so people can see which record the menu belongs to. `false` also hides the record title on the phone sheet. Without it, menus look as before.
 - Filter by a cell's value: with `$table->contextMenuFilterByValue()` (or `->contextMenuFilter('filter')` on a column), right-clicking a cell offers “Show only “Paid”” and, for multiple select filters, “Hide “Paid””. The value goes into the table's own `SelectFilter` or `TernaryFilter`, and the table reloads. The value is read again from the record on the server, so the browser cannot send a different value.
 - Form field menus: `TextInput::make('phone')->contextMenu([...])` opens a menu from the field's label or the space around it, with your actions plus Copy value, Clear and Revert to saved value (on edit pages, one field is reloaded from the database). Right-clicking inside the input still opens the browser's menu. Field menus also work with `WarpContextMenuPlugin::make()->pages(false)`.
 - Repeater and Builder item menus: `Repeater::make('lines')->contextMenu()` lets people right-click an item to clone it, move it up, down, to the top or to the bottom, collapse or expand it, or delete it. These are Filament's own item actions, so your confirmations and permissions still apply. You can add your own actions; they appear only in the menu. The item label is shown as the menu heading.
+- Keyboard shortcuts list (opt-in): with `$panel->warpShortcutHelp()`, pressing `?` on any page of the panel (not while typing in a field) opens one list of the keys that work there, grouped by the Warp components on the page, in the user's language. Mark your own keys with `data-warp-shortcut="Mod+S" data-warp-shortcut-label="Save"`. With several Warp plugins installed there is still one list. Without the call, pages are unchanged.
 - `php artisan warp:doctor` checks the installed Warp plugins in one go without changing anything: versions, the Filament and Livewire minimums, assets that were not published with `php artisan filament:assets`, migrations that have not run, saved rows without a tenant, and the queue. `php artisan about` shows a short "Warp" section. With several Warp plugins installed there is still one command and one section.
 - Smooth scrolling stops when the device asks for reduced motion, and focus rings and selected states stay visible with Windows high contrast (forced colors) and the increase contrast setting: they are drawn with lines instead of colors and shadows only. Nothing changes for other users.
 
