@@ -4,6 +4,12 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-05
+
+### Removed
+
+- The keyboard shortcuts list (`->warpShortcutHelp()` and the `?` key) has been removed. If you added `->warpShortcutHelp()` to a panel, delete that line.
+
 ## [1.2.0] - 2026-12-05
 
 ### Added
