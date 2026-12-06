@@ -651,6 +651,12 @@ function bootstrap(marker) {
     document.addEventListener('livewire:navigated', () => { close(); cancelTouch(); cache = new WeakMap(); settledRows = new WeakMap(); surfaceCache = new WeakMap(); lastTarget = null })
     window.Livewire.hook('morph.removed', ({ el }) => { if (active?.context.row && el.contains(active.context.row)) close() })
     window.Livewire.hook('morph.updating', ({ component }) => { cache.delete(component.el); settledRows.delete(component.el); surfaceCache.delete(component.el) })
+    window.Livewire.hook('morphed', () => {
+        const row = active?.context.row
+        if (!row?.isConnected) return
+        row.setAttribute('data-warp-context-menu-open', '')
+        row.classList.add('fi-warp-contextmenu-open-row')
+    })
 }
 
 export default function warpContextMenu() {

@@ -4,6 +4,10 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- When the table redrew while a row menu was open (for example a table that polls), the highlight on the row the menu belongs to disappeared. The row now stays highlighted until the menu closes.
+
 ## [1.2.2] - 2026-12-07
 
 ### Fixed

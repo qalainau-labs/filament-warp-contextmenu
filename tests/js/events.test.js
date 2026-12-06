@@ -93,6 +93,42 @@ it('discards prefetched rows after a Livewire morph', async () => {
     expect(component.$call).toHaveBeenCalledTimes(2)
 })
 
+it('restores the open row highlight after a Livewire morph and stops after closing', async () => {
+    rightClick()
+    await flush()
+    const row = target.closest('tr')
+    expect(row.hasAttribute('data-warp-context-menu-open')).toBe(true)
+    expect(row.classList.contains('fi-warp-contextmenu-open-row')).toBe(true)
+
+    row.removeAttribute('data-warp-context-menu-open')
+    row.classList.remove('fi-warp-contextmenu-open-row')
+    hooks.morphed()
+
+    expect(row.hasAttribute('data-warp-context-menu-open')).toBe(true)
+    expect(row.classList.contains('fi-warp-contextmenu-open-row')).toBe(true)
+    expect(document.querySelector('[role=menu]')).not.toBeNull()
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    hooks.morphed()
+    expect(row.hasAttribute('data-warp-context-menu-open')).toBe(false)
+    expect(row.classList.contains('fi-warp-contextmenu-open-row')).toBe(false)
+    expect(document.querySelector('[role=menu]')).toBeNull()
+})
+
+it('does not restore the open row highlight on a disconnected row after a Livewire morph', async () => {
+    rightClick()
+    await flush()
+    const row = target.closest('tr')
+    row.removeAttribute('data-warp-context-menu-open')
+    row.classList.remove('fi-warp-contextmenu-open-row')
+    row.remove()
+
+    hooks.morphed()
+
+    expect(row.hasAttribute('data-warp-context-menu-open')).toBe(false)
+    expect(row.classList.contains('fi-warp-contextmenu-open-row')).toBe(false)
+})
+
 it('never renders an action label as HTML', async () => {
     component.$call.mockResolvedValue({ abc: { items: [{ type: 'item', name: 'unsafe', label: '<img src=x onerror=alert(1)>' }], cells: {} } })
     rightClick()
