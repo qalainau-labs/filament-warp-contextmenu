@@ -124,4 +124,22 @@ class TestCase extends Orchestra
             ],
         });
     }
+
+    /**
+     * Testbench は sqlite のメモリの DB のとき、件ごとに ResetRefreshDatabaseState の印を足し、一覧はテストのファイルが終わるまで消えない（v11.6.0）。
+     * 同じ印が件の数だけ積もり、あとの件ほど準備が遅くなる（markup の 1,399 件のファイルで 1 件 約 9 ms。2026-12-06）。印はファイルの最初と最後に
+     * DB の状態を戻すだけなので、1 つあればよい
+     */
+    protected function setUpInteractsWithMigrations(): void
+    {
+        if (property_exists(self::class, 'testCaseTestingFeatures')) {
+            foreach (static::$testCaseTestingFeatures as $feature) {
+                if ($feature['key'] === \Orchestra\Testbench\Attributes\ResetRefreshDatabaseState::class) {
+                    return;
+                }
+            }
+        }
+
+        parent::setUpInteractsWithMigrations();
+    }
 }
