@@ -18,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Livewire\LivewireServiceProvider;
 use Orchestra\Testbench\TestCase as Orchestra;
+use Qalainau\FilamentWarpContextMenu\Tests\Concerns\ReusesInMemoryDatabase;
 use Qalainau\FilamentWarpContextMenu\WarpContextMenuServiceProvider;
 
 use function Orchestra\Testbench\load_migration_paths;
@@ -25,6 +26,7 @@ use function Orchestra\Testbench\load_migration_paths;
 class TestCase extends Orchestra
 {
     use RefreshDatabase;
+    use ReusesInMemoryDatabase; // sqlite のメモリの DB をファイルの間は持ち続ける（印 FreshDatabasePerTest のファイルは件ごとに作り直す）
 
     /**
      * @return array<int, class-string>
