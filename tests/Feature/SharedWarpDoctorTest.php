@@ -126,6 +126,10 @@ it('counts rows without a tenant once when another schema has a table with the s
     if (DB::getDriverName() !== 'sqlite') {
         $this->markTestSkipped('The other-schema copy is simulated with the SQLite schema builder.');
     }
+    if (! app()->bound('filament')) {
+        // repeater などはパネルの ServiceProvider をテストで入れていない（使う側は filament/filament を入れると自動で入る）
+        $this->markTestSkipped('Filament panels are not registered in this package\'s tests.');
+    }
     Schema::create('warp_doctor_probe', function ($table) {
         $table->id();
         $table->nullableMorphs('tenant');
