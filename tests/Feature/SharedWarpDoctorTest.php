@@ -116,7 +116,7 @@ it('continues remaining checks when one check throws', function () {
     $report = WarpDoctor::report(app());
     expect($report['status'])->toBe('error')
         ->and($report['checks'][0]['status'])->toBe('error')
-        ->and($report['checks'][0]['message'])->toBe('Syntax error')
+        ->and($report['checks'][0]['message'])->toStartWith('Syntax error') // PHP 8.6 から 'Syntax error near location 1:2'
         ->and(array_column($report['checks'], 'key'))->toBe(['requirements', 'assets', 'migrations', 'tenancy', 'queue']);
 });
 
