@@ -344,6 +344,7 @@ class WarpDoctor
      */
     protected static function currentTables(): array
     {
+        // warp-schema-scope: getCurrentSchemaName() の無い Laravel 11 の getTables() は今の DB だけを返す
         $tables = method_exists(Schema::getFacadeRoot(), 'getCurrentSchemaName') ? Schema::getTables(Schema::getCurrentSchemaName()) : Schema::getTables();
 
         return array_values(array_column($tables, null, 'name'));
