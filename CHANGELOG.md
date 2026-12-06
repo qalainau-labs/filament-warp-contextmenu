@@ -6,6 +6,7 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ### Fixed
 
+- Table row menus work again with Filament 5.12.5: clicking an action that is only in the menu (or in a cell menu) did nothing, because the menu no longer told Filament which row it was for. Row actions you also show in the actions column were not affected.
 - `php artisan warp:doctor` no longer repeats a table's "rows without a tenant" line once for every database on the same MySQL or PostgreSQL server that has a table with the same name (Laravel 12 and later). It now counts only the database the app uses, so the numbers are right too.
 
 ## [1.2.1] - 2026-12-05

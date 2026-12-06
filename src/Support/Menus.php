@@ -250,10 +250,14 @@ final class Menus
             if ($heading !== null && $heading !== false) {
                 $result[(string) $key]['heading'] = $heading === true ? $result[(string) $key]['title'] : self::text($table->evaluate($heading, ['record' => $record], ($record instanceof Model ? [Model::class => $record, $record::class => $record] : [])));
             }
-            $result[(string) $key]['items'] = self::serialize($prepared['record'], $record);
-            foreach ($prepared['cells'] as $column => $actions) {
-                $result[(string) $key]['cells'][$column] = self::serialize($actions, $record);
-            }
+            // Filament 5.12.5 only puts the row's record key in the context of a table's record actions,
+            // so menu-only and cell-menu actions are made record actions while they are serialized too.
+            self::whileResolvable($component, function () use (&$result, $key, $prepared, $record): void {
+                $result[(string) $key]['items'] = self::serialize($prepared['record'], $record);
+                foreach ($prepared['cells'] as $column => $actions) {
+                    $result[(string) $key]['cells'][$column] = self::serialize($actions, $record);
+                }
+            });
         }
 
         return $result;
