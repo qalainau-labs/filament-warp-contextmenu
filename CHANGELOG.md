@@ -4,6 +4,8 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-07
+
 ### Fixed
 
 - Table row menus work again with Filament 5.12.5: clicking an action that is only in the menu (or in a cell menu) did nothing, because the menu no longer told Filament which row it was for. Row actions you also show in the actions column were not affected.
