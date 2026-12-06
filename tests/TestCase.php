@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Livewire\LivewireServiceProvider;
+use Orchestra\Testbench\Attributes\ResetRefreshDatabaseState;
 use Orchestra\Testbench\TestCase as Orchestra;
 use Qalainau\FilamentWarpContextMenu\Tests\Concerns\ReusesInMemoryDatabase;
 use Qalainau\FilamentWarpContextMenu\WarpContextMenuServiceProvider;
@@ -136,7 +137,7 @@ class TestCase extends Orchestra
     {
         if (property_exists(self::class, 'testCaseTestingFeatures')) {
             foreach (static::$testCaseTestingFeatures as $feature) {
-                if ($feature['key'] === \Orchestra\Testbench\Attributes\ResetRefreshDatabaseState::class) {
+                if ($feature['key'] === ResetRefreshDatabaseState::class) {
                     return;
                 }
             }
