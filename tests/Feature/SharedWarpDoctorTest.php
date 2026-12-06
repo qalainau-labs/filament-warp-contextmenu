@@ -2,15 +2,19 @@
 
 // 自動生成: Warp monorepo の shared/tests/WarpDoctorTest.php から bin/sync-shared でコピーしたもの。直すときは shared/ のほうを直す。
 
+use Filament\Facades\Filament;
+use Filament\Panel;
 use Illuminate\Cache\Events\KeyWritten;
+use Illuminate\Database\Schema\SQLiteBuilder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
 use Qalainau\FilamentWarpContextMenu\Diagnostics\WarpDoctor;
 
 /*
  * 共通の WarpDoctor（php artisan warp:doctor と about の「Warp」の節）のテスト。どのプラグインにも同じものが配られ、
- * bin/test-full で 4 つの DB に流れる。表を作らない（MySQL でトランザクションが切れる）。ファイルは一時フォルダで作る。
+ * bin/test-full で 4 つの DB に流れる。表を作らない（MySQL でトランザクションが切れる。作るのは SQLite だけの件）。ファイルは一時フォルダで作る。
  * 複数のプラグインを入れたアプリでの確かめは、開発用アプリ table の tests/Feature/WarpDoctorTest.php。
  */
 
@@ -114,4 +118,42 @@ it('continues remaining checks when one check throws', function () {
         ->and($report['checks'][0]['status'])->toBe('error')
         ->and($report['checks'][0]['message'])->toBe('Syntax error')
         ->and(array_column($report['checks'], 'key'))->toBe(['requirements', 'assets', 'migrations', 'tenancy', 'queue']);
+});
+
+it('counts rows without a tenant once when another schema has a table with the same name', function () {
+    // Laravel 12 からの getTables() は引数が無いと MySQL・PostgreSQL のほかのスキーマの表も返す（Warp Works ではテスト用の DB の写し 30 個で、
+    // 同じ行が 30 回出た）。SQLite で、引数が無いときだけほかのスキーマの同じ名前の表を足す builder を使って、その形を作る。
+    if (DB::getDriverName() !== 'sqlite') {
+        $this->markTestSkipped('The other-schema copy is simulated with the SQLite schema builder.');
+    }
+    Schema::create('warp_doctor_probe', function ($table) {
+        $table->id();
+        $table->nullableMorphs('tenant');
+    });
+    DB::table('warp_doctor_probe')->insert([['tenant_type' => null, 'tenant_id' => null], ['tenant_type' => null, 'tenant_id' => null]]);
+    $panel = Mockery::mock(Panel::class);
+    $panel->shouldReceive('hasTenancy')->andReturn(true);
+    Filament::partialMock()->shouldReceive('getPanels')->andReturn(['team' => $panel]);
+    $real = app('db.schema');
+    app()->instance('db.schema', new class(DB::connection()) extends SQLiteBuilder
+    {
+        public function getTables($schema = null)
+        {
+            $tables = parent::getTables($schema);
+            foreach ($schema === null ? $tables : [] as $table) {
+                if ($table['name'] === 'warp_doctor_probe') {
+                    $tables[] = ['schema' => 'other_copy', 'schema_qualified_name' => 'other_copy.warp_doctor_probe'] + $table;
+                }
+            }
+
+            return $tables;
+        }
+    });
+    try {
+        $tenancy = collect(WarpDoctor::report(app())['checks'])->keyBy('key')['tenancy'];
+    } finally {
+        app()->instance('db.schema', $real);
+    }
+    expect($tenancy['status'])->toBe('warning')
+        ->and(array_values(array_filter($tenancy['details'], fn (string $detail): bool => str_starts_with($detail, 'warp_doctor_probe'))))->toBe(['warp_doctor_probe: 2']);
 });

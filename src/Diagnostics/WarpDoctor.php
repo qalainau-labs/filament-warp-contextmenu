@@ -311,7 +311,7 @@ class WarpDoctor
         $details = [];
         $total = 0;
         $prefix = DB::connection()->getTablePrefix();
-        foreach (Schema::getTables() as $table) {
+        foreach (static::currentTables() as $table) {
             $name = $table['name'];
             if ($prefix !== '' && str_starts_with($name, $prefix)) {
                 $name = substr($name, strlen($prefix));
@@ -335,6 +335,18 @@ class WarpDoctor
         }
 
         return static::check('warning', "{$total} saved Warp rows have no tenant, so tenant panels do not show them. Run: php artisan warp:assign-tenant <tenant model> <id> --dry-run", $details);
+    }
+
+    /**
+     * 今の接続の DB（スキーマ）の表だけ。Laravel 12 からの getTables() は引数が無いと MySQL・PostgreSQL のほかのスキーマの表も返し、
+     * 同じ名前の表（テスト用の DB の写しなど）が並ぶ。数えるのは名前だけで今の DB なので、同じ行がスキーマの数だけ出ていた。
+     * getCurrentSchemaName() の無い Laravel 11 の getTables() は今の DB だけを返す。
+     */
+    protected static function currentTables(): array
+    {
+        $tables = method_exists(Schema::getFacadeRoot(), 'getCurrentSchemaName') ? Schema::getTables(Schema::getCurrentSchemaName()) : Schema::getTables();
+
+        return array_values(array_column($tables, null, 'name'));
     }
 
     protected static function queue(Application $app, array $plugins): array
