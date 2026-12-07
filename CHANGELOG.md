@@ -4,6 +4,10 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `php artisan warp:doctor --database=<connection>` checks the migrations and the rows without a tenant on that database connection instead of the default one, for apps that keep the Warp tables on another connection.
+
 ### Fixed
 
 - When the table redrew while a row menu was open (for example a table that polls), the highlight on the row the menu belongs to disappeared. The row now stays highlighted until the menu closes.

@@ -7,21 +7,27 @@ namespace Qalainau\FilamentWarpContextMenu\Diagnostics;
 use Illuminate\Console\Command;
 
 /**
- * `php artisan warp:doctor [--json]`。中身は WarpDoctor::report()。出力は英語だけ（Laravel の about と同じく訳さない）。
+ * `php artisan warp:doctor [--json] [--database=接続名]`。中身は WarpDoctor::report()。出力は英語だけ（Laravel の about と同じく訳さない）。
  * error があれば終了コード 1（デプロイのあとに流しても使える）。
  *
  * @internal 公開 API ではない（どのリリースでも変わりうる）。
  */
 class DoctorCommand extends Command
 {
-    protected $signature = 'warp:doctor {--json : Print the report as JSON}';
+    protected $signature = 'warp:doctor {--json : Print the report as JSON} {--database= : The database connection to check (migrations and tenancy). Defaults to the default connection}';
 
     protected $description = 'Check the installed Warp plugins: versions, assets, migrations, tenancy and queue (read-only)';
 
     public function handle(): int
     {
+        $connection = $this->option('database');
+        if ($connection !== null && ! array_key_exists($connection, $this->laravel['config']->get('database.connections', []))) {
+            $this->components->error("Database connection [{$connection}] is not configured.");
+
+            return self::FAILURE;
+        }
         $doctor = $this->laravel->make(WarpDoctor::REGISTERED);
-        $report = $doctor::report($this->laravel);
+        $report = $doctor::report($this->laravel, $connection);
         if ($this->option('json')) {
             $this->line(json_encode($report, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 
@@ -33,6 +39,7 @@ class DoctorCommand extends Command
                 'php' => 'PHP', 'laravel' => 'Laravel', 'filament' => 'Filament', 'livewire' => 'Livewire', default => (string) $name,
             }, $version ?? 'Unknown');
         }
+        $this->components->twoColumnDetail('Database connection', $report['database']);
         $this->components->info('Plugins');
         foreach ($report['plugins'] as $plugin) {
             $this->components->twoColumnDetail($plugin['package'], $plugin['version'] ?? 'Unknown');

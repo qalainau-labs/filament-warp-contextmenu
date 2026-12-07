@@ -24,8 +24,17 @@ beforeEach(function () {
 });
 
 afterEach(function () {
-    foreach (glob($this->doctorFiles.'/*') ?: [] as $file) {
-        unlink($file);
+    DB::purge('warp_doctor_other');
+    $files = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($this->doctorFiles, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST,
+    );
+    foreach ($files as $file) {
+        if ($file->isDir()) {
+            rmdir($file->getPathname());
+        } else {
+            unlink($file->getPathname());
+        }
     }
     rmdir($this->doctorFiles);
 });
@@ -119,6 +128,69 @@ it('continues remaining checks when one check throws', function () {
         ->and($report['checks'][0]['message'])->toStartWith('Syntax error') // PHP 8.6 から 'Syntax error near location 1:2'
         ->and(array_column($report['checks'], 'key'))->toBe(['requirements', 'assets', 'migrations', 'tenancy', 'queue']);
 });
+
+it('checks migrations on the selected connection and keeps the default connection unchanged', function () {
+    $database = $this->doctorFiles.'/other.sqlite';
+    touch($database);
+    config(['database.connections.warp_doctor_other' => ['driver' => 'sqlite', 'database' => $database, 'prefix' => '', 'foreign_key_constraints' => true]]);
+    Schema::connection('warp_doctor_other')->create('migrations', function ($table) {
+        $table->id();
+        $table->string('migration');
+        $table->integer('batch');
+    });
+    $migration = '2026_01_01_000000_create_warp_doctor_probe_tables';
+    DB::connection('warp_doctor_other')->table('migrations')->insert(['migration' => $migration, 'batch' => 1]);
+    $plugin = $this->doctorFiles.'/probe';
+    mkdir($plugin.'/database/migrations', recursive: true);
+    file_put_contents($plugin.'/database/migrations/'.$migration.'.php', '<?php');
+    WarpDoctor::register(app(), 'qalainau/filament-warp-doctor-probe', $plugin);
+
+    Artisan::call('warp:doctor', ['--json' => true, '--database' => 'warp_doctor_other']);
+    $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+    $migrations = collect($report['checks'])->keyBy('key')['migrations'];
+    expect($report['database'])->toBe('warp_doctor_other')
+        ->and($migrations['message'])->toContain('Warp migration')
+        ->and(array_values(array_filter($migrations['details'], fn (string $detail): bool => str_contains($detail, 'qalainau/filament-warp-doctor-probe'))))->toBe([]);
+
+    Artisan::call('warp:doctor', ['--json' => true]);
+    $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+    $migrations = collect($report['checks'])->keyBy('key')['migrations'];
+    expect($report['database'])->toBe(config('database.default'));
+    // 既定の接続は今までどおり見る。repeater などは既定の接続に migrations 表が無い（テストで migrate しない）
+    if (Schema::hasTable('migrations')) {
+        expect($migrations['details'])->toContain('qalainau/filament-warp-doctor-probe: '.$migration);
+    } else {
+        expect($migrations['message'])->toBe('The migrations table does not exist. Run: php artisan migrate');
+    }
+});
+
+it('counts rows without a tenant on the selected connection', function () {
+    if (! app()->bound('filament')) {
+        $this->markTestSkipped('Filament panels are not registered in this package\'s tests.');
+    }
+    $database = $this->doctorFiles.'/other.sqlite';
+    touch($database);
+    config(['database.connections.warp_doctor_other' => ['driver' => 'sqlite', 'database' => $database, 'prefix' => '', 'foreign_key_constraints' => true]]);
+    Schema::connection('warp_doctor_other')->create('warp_doctor_probe_rows', function ($table) {
+        $table->id();
+        $table->nullableMorphs('tenant');
+    });
+    DB::connection('warp_doctor_other')->table('warp_doctor_probe_rows')->insert([['tenant_type' => null, 'tenant_id' => null], ['tenant_type' => null, 'tenant_id' => null]]);
+    $panel = Mockery::mock(Panel::class);
+    $panel->shouldReceive('hasTenancy')->andReturn(true);
+    Filament::partialMock()->shouldReceive('getPanels')->andReturn(['team' => $panel]);
+
+    Artisan::call('warp:doctor', ['--json' => true, '--database' => 'warp_doctor_other']);
+    $report = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
+    $tenancy = collect($report['checks'])->keyBy('key')['tenancy'];
+    expect($tenancy['status'])->toBe('warning')
+        ->and($tenancy['details'])->toBe(['warp_doctor_probe_rows: 2']);
+});
+
+it('rejects a connection that is not configured', function (bool $json) {
+    expect(Artisan::call('warp:doctor', ['--database' => 'missing_connection', '--json' => $json]))->toBe(1)
+        ->and(Artisan::output())->toContain('Database connection [missing_connection] is not configured.');
+})->with([false, true]);
 
 it('counts rows without a tenant once when another schema has a table with the same name', function () {
     // Laravel 12 からの getTables() は引数が無いと MySQL・PostgreSQL のほかのスキーマの表も返す（Warp Works ではテスト用の DB の写し 30 個で、

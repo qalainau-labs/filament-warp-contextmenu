@@ -53,7 +53,7 @@ class WarpDoctor
         }
     }
 
-    public static function report(Application $app): array
+    public static function report(Application $app, ?string $connection = null): array
     {
         $plugins = static::plugins($app);
         $checks = [];
@@ -62,8 +62,8 @@ class WarpDoctor
                 $checks[] = ['key' => $key] + match ($key) {
                     'requirements' => static::requirements($app, $plugins),
                     'assets' => static::assets($app, $plugins),
-                    'migrations' => static::migrations($app, $plugins),
-                    'tenancy' => static::tenancy($app, $plugins),
+                    'migrations' => static::migrations($app, $plugins, $connection),
+                    'tenancy' => static::tenancy($app, $plugins, $connection),
                     'queue' => static::queue($app, $plugins),
                 };
             } catch (Throwable $exception) {
@@ -75,6 +75,7 @@ class WarpDoctor
         return [
             'status' => in_array('error', $statuses, true) ? 'error' : (in_array('warning', $statuses, true) ? 'warning' : 'ok'),
             'environment' => ['php' => PHP_VERSION, 'laravel' => $app->version(), 'filament' => static::version('filament/filament') ?? static::version('filament/support'), 'livewire' => static::version('livewire/livewire')],
+            'database' => $connection ?? $app['config']->get('database.default'),
             'plugins' => $plugins,
             'checks' => $checks,
         ];
@@ -272,14 +273,14 @@ class WarpDoctor
         }));
     }
 
-    protected static function migrations(Application $app, array $plugins): array
+    protected static function migrations(Application $app, array $plugins, ?string $connection = null): array
     {
         $table = $app['config']->get('database.migrations', 'migrations');
         $table = is_array($table) ? ($table['table'] ?? 'migrations') : $table;
-        if (! Schema::hasTable($table)) {
+        if (! Schema::connection($connection)->hasTable($table)) {
             return static::check('error', 'The migrations table does not exist. Run: php artisan migrate');
         }
-        $ran = DB::table($table)->pluck('migration')->all();
+        $ran = DB::connection($connection)->table($table)->pluck('migration')->all();
         $details = [];
         foreach ($plugins as $plugin) {
             $names = [];
@@ -297,7 +298,7 @@ class WarpDoctor
         return static::check($count ? 'error' : 'ok', $count ? "{$count} Warp ".($count === 1 ? 'migration has' : 'migrations have').' not run. Run: php artisan migrate' : 'All Warp migrations have run.', $details);
     }
 
-    protected static function tenancy(Application $app, array $plugins): array
+    protected static function tenancy(Application $app, array $plugins, ?string $connection = null): array
     {
         if (! class_exists(Filament::class)) {
             return static::check('info', 'Filament panels are not available.');
@@ -310,16 +311,16 @@ class WarpDoctor
         $plain = $panels->reject(fn ($panel): bool => $panel->hasTenancy())->map(fn ($panel): string => $panel->getId())->values()->all();
         $details = [];
         $total = 0;
-        $prefix = DB::connection()->getTablePrefix();
-        foreach (static::currentTables() as $table) {
+        $prefix = DB::connection($connection)->getTablePrefix();
+        foreach (static::currentTables($connection) as $table) {
             $name = $table['name'];
             if ($prefix !== '' && str_starts_with($name, $prefix)) {
                 $name = substr($name, strlen($prefix));
             }
-            if (! str_starts_with($name, 'warp_') || ! Schema::hasColumns($name, ['tenant_type', 'tenant_id'])) {
+            if (! str_starts_with($name, 'warp_') || ! Schema::connection($connection)->hasColumns($name, ['tenant_type', 'tenant_id'])) {
                 continue;
             }
-            $count = DB::table($name)->whereNull('tenant_type')->whereNull('tenant_id')->count();
+            $count = DB::connection($connection)->table($name)->whereNull('tenant_type')->whereNull('tenant_id')->count();
             if ($count > 0) {
                 $total += $count;
                 $details[] = "{$name}: {$count}";
@@ -342,10 +343,12 @@ class WarpDoctor
      * 同じ名前の表（テスト用の DB の写しなど）が並ぶ。数えるのは名前だけで今の DB なので、同じ行がスキーマの数だけ出ていた。
      * getCurrentSchemaName() の無い Laravel 11 の getTables() は今の DB だけを返す。
      */
-    protected static function currentTables(): array
+    protected static function currentTables(?string $connection = null): array
     {
+        // 既定の接続は今までどおり Schema のファサード（db.schema）から。--database のときだけその接続の builder
+        $schema = $connection === null ? Schema::getFacadeRoot() : Schema::connection($connection);
         // warp-schema-scope: getCurrentSchemaName() の無い Laravel 11 の getTables() は今の DB だけを返す
-        $tables = method_exists(Schema::getFacadeRoot(), 'getCurrentSchemaName') ? Schema::getTables(Schema::getCurrentSchemaName()) : Schema::getTables();
+        $tables = method_exists($schema, 'getCurrentSchemaName') ? $schema->getTables($schema->getCurrentSchemaName()) : $schema->getTables();
 
         return array_values(array_column($tables, null, 'name'));
     }
