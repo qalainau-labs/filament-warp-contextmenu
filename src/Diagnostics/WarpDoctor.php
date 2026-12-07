@@ -350,8 +350,7 @@ class WarpDoctor
         /** @var Builder $schema */
         $schema = $connection === null ? Schema::getFacadeRoot() : Schema::connection($connection);
         // warp-schema-scope: getCurrentSchemaName() の無い Laravel 11 の getTables() は今の DB だけを返す
-        // @phpstan-ignore function.alreadyNarrowedType (Laravel 11 の Builder には無い)
-        $tables = method_exists($schema, 'getCurrentSchemaName') ? $schema->getTables($schema->getCurrentSchemaName()) : $schema->getTables();
+        $tables = method_exists($schema, 'getCurrentSchemaName') ? $schema->getTables($schema->getCurrentSchemaName()) : $schema->getTables(); // @phpstan-ignore function.alreadyNarrowedType (Laravel 11 の Builder には無い)
 
         return array_values(array_column($tables, null, 'name'));
     }
