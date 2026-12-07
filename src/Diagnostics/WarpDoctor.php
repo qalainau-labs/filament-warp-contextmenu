@@ -10,6 +10,7 @@ use Filament\Facades\Filament;
 use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Console\Application as Artisan;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Schema\Builder;
 use Illuminate\Foundation\Console\AboutCommand;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -346,8 +347,10 @@ class WarpDoctor
     protected static function currentTables(?string $connection = null): array
     {
         // 既定の接続は今までどおり Schema のファサード（db.schema）から。--database のときだけその接続の builder
+        /** @var Builder $schema */
         $schema = $connection === null ? Schema::getFacadeRoot() : Schema::connection($connection);
         // warp-schema-scope: getCurrentSchemaName() の無い Laravel 11 の getTables() は今の DB だけを返す
+        // @phpstan-ignore function.alreadyNarrowedType (Laravel 11 の Builder には無い)
         $tables = method_exists($schema, 'getCurrentSchemaName') ? $schema->getTables($schema->getCurrentSchemaName()) : $schema->getTables();
 
         return array_values(array_column($tables, null, 'name'));
