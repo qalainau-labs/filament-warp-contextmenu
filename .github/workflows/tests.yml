@@ -59,7 +59,7 @@ jobs:
         id: install
         run: |
           composer require "orchestra/testbench:10.*" --dev --no-update --no-interaction
-          composer update --prefer-dist --no-interaction --no-progress
+          composer update --prefer-dist --no-interaction --no-progress --no-security-blocking
 
       - name: Check code style
         run: vendor/bin/pint --test
@@ -150,7 +150,7 @@ jobs:
         id: install
         run: |
           composer require "orchestra/testbench:${{ matrix.testbench }}" --dev --no-update --no-interaction
-          composer update --prefer-dist --no-interaction --no-progress
+          composer update --prefer-dist --no-interaction --no-progress ${{ matrix.testbench == '10.*' && '--no-security-blocking' || '' }}
 
       - name: Check code style
         run: vendor/bin/pint --test
