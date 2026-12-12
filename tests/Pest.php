@@ -3,6 +3,9 @@
 // テストのアプリの storage をプロセスごとに分ける（同時に流すほかのテストの Storage::fake() に消されない。shared/php-test/isolated-storage.php）
 require_once __DIR__.'/Support/isolated-storage.php';
 
+// 本体（src）が出した PHP の非推奨でテストを落とす（shared/php-test/deprecation-guard.php）
+require_once __DIR__.'/Support/deprecation-guard.php';
+
 use Filament\Facades\Filament;
 use Illuminate\Database\Eloquent\Model;
 use Qalainau\FilamentWarpContextMenu\Tests\Fixtures\User;
