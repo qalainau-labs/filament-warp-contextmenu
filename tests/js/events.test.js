@@ -779,7 +779,7 @@ it('preserves the native menu for a known empty field and excludes page fallback
 it('copies a row with text a spreadsheet would run as a formula written as text', async () => {
     const config = JSON.parse(marker.dataset.warpContextMenuConfig)
     Object.assign(config, { copyCell: true })
-    Object.assign(config.messages, { copy_row: 'Copy row', copied: 'Copied' })
+    Object.assign(config.messages, { copy_cell: 'Copy cell', copy_row: 'Copy row', copied: 'Copied' })
     marker.dataset.warpContextMenuConfig = JSON.stringify(config)
     target.textContent = '=1+1'
     for (const value of ['＝A1', '-500', 'Alice']) target.closest('tr').insertAdjacentHTML('beforeend', `<td>${value}</td>`)
@@ -789,7 +789,21 @@ it('copies a row with text a spreadsheet would run as a formula written as text'
 
     rightClick(); await flush()
     menuButton('Copy row').click()
-    vi.unstubAllGlobals()
+    expect(writeText).toHaveBeenLastCalledWith("'=1+1\t'＝A1\t-500\tAlice")
 
-    expect(writeText).toHaveBeenCalledWith("'=1+1\t'＝A1\t-500\tAlice")
+    rightClick(); await flush()
+    menuButton('Copy cell').click()
+    expect(writeText).toHaveBeenLastCalledWith("'=1+1")
+
+    Object.defineProperty(target, 'innerText', { configurable: true, get: () => 'Ann "A"\n=1+1\tx' })
+    rightClick(); await flush()
+    menuButton('Copy cell').click()
+    expect(writeText).toHaveBeenLastCalledWith('"Ann ""A""\n=1+1\tx"')
+
+    delete target.innerText
+    target.textContent = '- first item'
+    rightClick(); await flush()
+    menuButton('Copy cell').click()
+    vi.unstubAllGlobals()
+    expect(writeText).toHaveBeenLastCalledWith('- first item')
 })

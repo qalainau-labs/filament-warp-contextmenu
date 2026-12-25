@@ -1,7 +1,7 @@
 import { reorderItem } from './core/repeater.js'
 import { recordItems } from './core/filters.js'
 import { surface, hideColumn, keyboardTarget } from './core/surfaces.js'
-import { formatTsv } from './core/clipboard.js'
+import { formatTsv, safeText } from './core/clipboard.js'
 import { search, shouldShowSearch } from './core/search.js'
 import { shouldCloseOnScroll } from './core/scroll.js'
 import { safeUrl } from './core/url.js'
@@ -128,7 +128,7 @@ function pageCopies(context, state) {
 
 function entryItems(context, payload, pageItems, state) {
     const items = [...(payload?.items ?? [])]
-    if (payload?.copyValue) items.push({ type: 'item', label: context.config.messages.copy_value, run: () => copy((context.entry.querySelector('[data-warp-context-menu-entry-value]') ?? context.entry).innerText.trim(), state) })
+    if (payload?.copyValue) items.push({ type: 'item', label: context.config.messages.copy_value, run: () => copy(safeText((context.entry.querySelector('[data-warp-context-menu-entry-value]') ?? context.entry).innerText.trim()), state) })
     const owner = context.pageComponent ?? context.component
     const owned = items => items.map(item => ({ ...item, owner, ...(item.items ? { items: owned(item.items) } : {}) }))
     return [...items, { type: 'separator' }, ...owned(pageItems ?? [])]
@@ -142,7 +142,7 @@ function fieldItems(context, payload, pageItems, state) {
     let value = input?.value ?? (select ? [...select.selectedOptions].map(option => option.text).join(', ') : null)
     if (value == null && payload?.statePath) value = context.component.$get(payload.statePath)
     if (payload?.copyValue && ['string', 'number'].includes(typeof value) && String(value) !== '') {
-        builtins.push({ type: 'item', label: messages.copy_value, run: () => copy(String(value), state) })
+        builtins.push({ type: 'item', label: messages.copy_value, run: () => copy(safeText(value), state) })
     }
     if (payload && Object.hasOwn(payload, 'clear')) builtins.push({ type: 'item', label: messages.clear_value, run: () => context.component.$set(payload.statePath, payload.clear) })
     if (payload?.revert) builtins.push({ type: 'item', label: messages.revert_value, run: () => context.component.$call('__warpContextMenuRevert', context.field.dataset.warpContextMenuField) })
@@ -259,7 +259,7 @@ function activate(item, state, button) {
         return
     }
     if (item.stayOpen) { item.run(); return }
-    if (item.copyValue != null) copy(item.copyValue, state)
+    if (item.copyValue != null) copy(safeText(item.copyValue), state)
     else if (item.run) item.run()
     else if (item.url) {
         const url = safeUrl(item.url, location.href)
@@ -515,7 +515,7 @@ async function open(context, anchor, keyboard = false) {
         const column = context.target.closest('[data-warp-context-menu-column]')?.dataset.warpContextMenuColumn
         items = recordItems(row, column, (mode) => context.component.$call('__warpContextMenuFilter', context.key, column, mode))
         const cell = context.target.closest('td, .fi-ta-col')
-        if (cell && context.config.copyCell) copies.push( { type: 'item', label: context.config.messages.copy_cell, run: () => copy(cell.innerText.trim(), state) })
+        if (cell && context.config.copyCell) copies.push( { type: 'item', label: context.config.messages.copy_cell, run: () => copy(formatTsv([[cell.innerText.trim()]]), state) })
         const link = context.target.closest('a[href]')
         if (link && context.config.links) links.push( { type: 'item', label: context.config.messages.open_link_new_tab, url: link.href, newTab: true }, { type: 'item', label: context.config.messages.copy_link, run: () => copy(link.href, state) })
     } else if (kind === 'column' || kind === 'table') {
