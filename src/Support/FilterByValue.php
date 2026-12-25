@@ -106,7 +106,7 @@ final class FilterByValue
             (function ($record): void {
                 $this->record = $record;
                 // 古い Filament にはこの属性が無く、書くと PHP 8.2 以降の非推奨になる
-                if (property_exists($this, 'cachedStateCacheKey')) {
+                if (array_key_exists('cachedStateCacheKey', get_object_vars($this))) {
                     $this->cachedStateCacheKey = null;
                 }
             })->call($column, $original);
