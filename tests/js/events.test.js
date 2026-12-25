@@ -775,3 +775,21 @@ it('preserves the native menu for a known empty field and excludes page fallback
     expect(rightClick().defaultPrevented).toBe(false)
     expect(document.querySelector('[role=menu]')).toBeNull()
 })
+
+it('copies a row with text a spreadsheet would run as a formula written as text', async () => {
+    const config = JSON.parse(marker.dataset.warpContextMenuConfig)
+    Object.assign(config, { copyCell: true })
+    Object.assign(config.messages, { copy_row: 'Copy row', copied: 'Copied' })
+    marker.dataset.warpContextMenuConfig = JSON.stringify(config)
+    target.textContent = '=1+1'
+    for (const value of ['＝A1', '-500', 'Alice']) target.closest('tr').insertAdjacentHTML('beforeend', `<td>${value}</td>`)
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}])
+    const writeText = vi.fn(async () => {})
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+
+    rightClick(); await flush()
+    menuButton('Copy row').click()
+    vi.unstubAllGlobals()
+
+    expect(writeText).toHaveBeenCalledWith("'=1+1\t'＝A1\t-500\tAlice")
+})
