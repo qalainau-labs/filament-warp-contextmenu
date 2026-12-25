@@ -4,6 +4,10 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- Text that a spreadsheet would run as a formula is now copied from a table, row or column as text, with a `'` in front. Numbers are copied as before.
+
 ## [1.3.0] - 2026-12-07
 
 ### Added

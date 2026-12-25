@@ -1,6 +1,7 @@
 import { reorderItem } from './core/repeater.js'
 import { recordItems } from './core/filters.js'
 import { surface, hideColumn, keyboardTarget } from './core/surfaces.js'
+import { formatTsv } from './core/clipboard.js'
 import { search, shouldShowSearch } from './core/search.js'
 import { shouldCloseOnScroll } from './core/scroll.js'
 import { safeUrl } from './core/url.js'
@@ -477,7 +478,7 @@ function tableItems(context, payload, state, scope) {
             items.push(action('sort_clear', () => call('sortTable', null, '')))
         }
         if (column.toggleable) items.push(action('hide_column', () => call('applyTableColumnManager', hideColumn(context.component.$get('tableColumns'), context.column))))
-        items.push(action('copy_column', () => copy(cells(context.column).map(cell => cell.innerText.trim()).join('\n'), state)))
+        items.push(action('copy_column', () => copy(formatTsv(cells(context.column).map(cell => [cell.innerText.trim()])), state)))
         return items
     }
     const items = [...(payload.items ?? []), { type: 'separator' }]
@@ -486,9 +487,9 @@ function tableItems(context, payload, state, scope) {
     items.push(action('reload_table', () => call('$refresh')), action('copy_table', () => {
         const headers = [...context.table.querySelectorAll('[data-warp-context-menu-header]')].filter(header => header.getClientRects().length)
         const columns = headers.map(header => cells(header.dataset.warpContextMenuHeader))
-        const lines = [headers.map(header => header.innerText.trim()).join('\t')]
-        for (let i = 0; i < Math.max(0, ...columns.map(column => column.length)); i++) lines.push(columns.map(column => column[i]?.innerText.trim() ?? '').join('\t'))
-        copy(lines.join('\n'), state)
+        const lines = [headers.map(header => header.innerText.trim())]
+        for (let i = 0; i < Math.max(0, ...columns.map(column => column.length)); i++) lines.push(columns.map(column => column[i]?.innerText.trim() ?? ''))
+        copy(formatTsv(lines), state)
     }))
     return items
 }
@@ -538,7 +539,7 @@ async function open(context, anchor, keyboard = false) {
     items = normalize(items)
     state.showSearch = shouldShowSearch(items)
     if (bulk) state.heading = selectedLabel(context.config.selectedCount, scope.getSelectedRecordsCount(), context.config.locale)
-    if (kind === 'record' && context.row && context.config.messages.copy_row) copies.push({ type: 'item', label: context.config.messages.copy_row, run: () => copy([...context.row.querySelectorAll('td')].filter(cell => cell.getClientRects().length && !cell.querySelector('input[type=checkbox]') && !cell.querySelector('.fi-ta-actions')).map(cell => cell.innerText.trim()).join('\t'), state) })
+    if (kind === 'record' && context.row && context.config.messages.copy_row) copies.push({ type: 'item', label: context.config.messages.copy_row, run: () => copy(formatTsv([[...context.row.querySelectorAll('td')].filter(cell => cell.getClientRects().length && !cell.querySelector('input[type=checkbox]') && !cell.querySelector('.fi-ta-actions')).map(cell => cell.innerText.trim())]), state) })
     if ((['record', 'bulk'].includes(kind) || (context.config.pages !== false && ['page', 'entry', 'field'].includes(kind))) && context.config.clipboardMenu !== false && window.WarpClipboard?.enabled()) {
         copies.push({ type: 'submenu', clipboardMenu: true, label: window.WarpClipboard.messages["clipboard"], items: clipboardItems(state) })
     }
