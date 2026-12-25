@@ -105,7 +105,10 @@ final class FilterByValue
             // Column::record() cannot accept null. Reset its state cache key as the setter does.
             (function ($record): void {
                 $this->record = $record;
-                $this->cachedStateCacheKey = null;
+                // 古い Filament にはこの属性が無く、書くと PHP 8.2 以降の非推奨になる
+                if (property_exists($this, 'cachedStateCacheKey')) {
+                    $this->cachedStateCacheKey = null;
+                }
             })->call($column, $original);
         }
     }
