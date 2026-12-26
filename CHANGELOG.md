@@ -4,6 +4,10 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-26
+
+Run `php artisan filament:assets` after this update.
+
 ### Security
 
 - Text that a spreadsheet would run as a formula is now copied from a table, row or column as text, with a `'` in front. Numbers, amounts and units are copied as before, and when you copy a single cell only text that starts with `=` or `@` is changed.
