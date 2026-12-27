@@ -807,3 +807,27 @@ it('copies a row with text a spreadsheet would run as a formula written as text'
     vi.unstubAllGlobals()
     expect(writeText).toHaveBeenLastCalledWith('- first item')
 })
+
+it('keeps what is typed while the items are loading and searches with it', async () => {
+    let answer
+    component.$call.mockImplementation(() => new Promise(resolve => { answer = resolve }))
+    rightClick()
+    const errors = []
+    const report = event => errors.push(event.message)
+    window.addEventListener('error', report)
+    for (const key of ['E', 'd']) {
+        const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+        document.body.dispatchEvent(event)
+        expect(event.defaultPrevented).toBe(true)
+    }
+    expect(errors).toEqual([])
+    expect(document.querySelector('[role=menu]').textContent).toBe('Loading')
+
+    answer({ abc: { items: [{ type: 'item', name: 'edit', label: 'Edit', context: {} }, { type: 'item', name: 'archive', label: 'Archive', context: {} }], cells: {} } })
+    await flush()
+
+    const input = document.querySelector('.fi-warp-contextmenu-menu-search')
+    expect(input.value).toBe('Ed')
+    expect(document.activeElement).toBe(input)
+    expect([...document.querySelectorAll('[role=menuitem]')].map(button => button.getAttribute('aria-label'))).toEqual(['Edit'])
+})

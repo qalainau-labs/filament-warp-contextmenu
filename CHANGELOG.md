@@ -4,6 +4,14 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-27
+
+Run `php artisan filament:assets` after this update.
+
+### Fixed
+
+- Typing while the menu was still loading caused a JavaScript error and the letters were lost. The menu now searches with what you typed once its items arrive.
+
 ## [1.3.1] - 2026-12-26
 
 Run `php artisan filament:assets` after this update.

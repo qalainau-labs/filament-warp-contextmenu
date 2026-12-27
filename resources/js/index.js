@@ -546,7 +546,7 @@ async function open(context, anchor, keyboard = false) {
     items = normalize([...items, ...(copies.length ? [{ type: 'separator' }, ...copies] : []), ...(links.length ? [{ type: 'separator' }, ...links] : [])])
     state.items = items
     state.anchor = anchor
-    draw(state)
+    draw(state, state.typed)
     if (state.sheet && context.row) {
         const row = context.row.getBoundingClientRect()
         const sheetTop = innerHeight - menu.offsetHeight
@@ -560,7 +560,9 @@ async function open(context, anchor, keyboard = false) {
         }
         if (distance) window.scrollBy({ top: distance, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
     }
-    menu.querySelector(keyboard ? 'button' : 'input,button')?.focus({ preventScroll: true })
+    const searching = state.typed ? menu.querySelector('input') : null
+    ;(searching ?? menu.querySelector(keyboard ? 'button' : 'input,button'))?.focus({ preventScroll: true })
+    searching?.setSelectionRange(state.typed.length, state.typed.length)
 }
 
 function bootstrap(marker) {
@@ -604,7 +606,10 @@ function bootstrap(marker) {
             return
         }
         if (active && !event.target.matches('input,textarea') && event.key.length === 1 && !event.ctrlKey && !event.metaKey && event.key !== ' ') {
-            event.preventDefault(); draw(active, (active.query ?? '') + event.key); const input = active.menu.querySelector('input'); input?.focus(); return
+            event.preventDefault()
+            // 項目が届く前は描けないので、打った字を覚えておき、届いたら検索に使う
+            if (!active.items) { active.typed = (active.typed ?? '') + event.key; return }
+            draw(active, (active.query ?? '') + event.key); const input = active.menu.querySelector('input'); input?.focus(); return
         }
         if (active && event.key === 'Tab') { close(); return }
         if (event.key !== 'ContextMenu' && !(event.shiftKey && event.key === 'F10')) return
