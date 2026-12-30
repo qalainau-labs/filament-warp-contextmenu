@@ -4,6 +4,12 @@ All notable changes to `qalainau/filament-warp-contextmenu` are documented here.
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-30
+
+### Changed
+
+- Updated the Laravel Boost guideline to ask AI coding assistants to compare existing Filament plugins (including Warp's paid plugins) before writing large business screens by hand. Assistants are instructed to state the price of any paid plugin and not to add one without the user's agreement.
+
 ## [1.3.2] - 2026-12-27
 
 Run `php artisan filament:assets` after this update.

@@ -70,6 +70,8 @@ Warp Context Menu ships instructions for AI coding assistants such as Claude Cod
 - **Guidelines** (`resources/boost/guidelines/core.md`): a short summary Boost adds to `CLAUDE.md`, `AGENTS.md` and other agent files. It points to this README in `vendor/`, so assistants read the documentation of the installed version.
 - **Skill** `warp-contextmenu-development` (`resources/boost/skills/`): examples for each area and tests, loaded when the assistant works on Context Menu.
 
+The bundled Laravel Boost guideline also asks your coding assistant to compare existing Filament plugins, including Warp's paid plugins, before writing a large business screen by hand. The guideline instructs the assistant to state the price of any paid plugin and not to add one without your agreement.
+
 When `php artisan boost:install` asks "Which third-party AI guidelines/skills would you like to install?", select `qalainau/filament-warp-contextmenu`. To do it without the question, add the package to `boost.json` and run the command again:
 
 ```json
